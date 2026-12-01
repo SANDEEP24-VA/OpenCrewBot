@@ -195,9 +195,22 @@ function BotDetails({ bot }: { bot: Bot }) {
         ) : (
           <p className="text-[13.5px] text-mute">No tools. It only chats.</p>
         )}
-        {bot.tools.browser && (
-          <p className="mt-2.5 text-[12.5px] text-mute">{bot.approval === "full" ? "Full access: browses without asking." : "Asks before each browser action."}</p>
+        {bot.skills?.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {bot.skills.map((s) => (
+              <span key={s} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11.5px] text-[#8db4ff]">
+                skill: {s}
+              </span>
+            ))}
+          </div>
         )}
+        <p className="mt-2.5 text-[12.5px] text-mute">
+          {bot.approval === "full"
+            ? "Full access: acts within security guardrails."
+            : bot.approval === "controlled"
+              ? "Controlled access: reads auto-approved; external writes ask."
+              : "Ask first: external & write actions wait for approval."}
+        </p>
       </Card>
       <BotConnections bot={bot} />
       <Button className="mt-2 w-full" onClick={() => setEditing(true)}>

@@ -20,7 +20,10 @@ function blankBot(defaultModel: string): BotInput {
     emoji: "",
     color: BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)],
     model: defaultModel,
+    autoRouteModel: false,
     tools: { webSearch: true, memory: true, codeMode: false, browser: false, askUser: true },
+    skills: [],
+    capabilities: [],
     approval: "ask",
     pinned: false,
   };
@@ -182,16 +185,26 @@ export function BotForm({ bot, onDone }: { bot?: Bot; onDone?: (bot: Bot) => voi
           </div>
         </div>
 
-        <Field label="Approval">
+        <Field label="Approval level (backend-enforced)">
           <Segmented
             value={form.approval}
             onChange={(v) => set("approval", v)}
             options={[
-              { value: "ask", label: "Ask first", hint: "Browser actions wait for your OK." },
-              { value: "full", label: "Full access", hint: "Acts without asking." },
+              { value: "ask", label: "Ask first", hint: "External & write actions wait." },
+              { value: "controlled", label: "Controlled", hint: "Reads OK; writes ask." },
+              { value: "full", label: "Full access", hint: "Autonomous within guardrails." },
             ]}
           />
         </Field>
+
+        <div className="rounded-2xl bg-raised px-4">
+          <Toggle
+            label="Task-based model routing"
+            hint="Automatically route low/medium/high complexity tasks across fast & strong models."
+            checked={Boolean(form.autoRouteModel)}
+            onChange={(v) => set("autoRouteModel", v)}
+          />
+        </div>
 
         {bot && (
           <div className="pt-2">
@@ -219,9 +232,104 @@ export function BotForm({ bot, onDone }: { bot?: Bot; onDone?: (bot: Bot) => voi
 }
 
 export function NewBotDrawer({ onClose }: { onClose: () => void }) {
+  const { open, toast } = useApp();
+  const [mode, setMode] = useState<"nl" | "manual">("nl");
+  const [prompt, setPrompt] = useState("");
+  const [preview, setPreview] = useState<BotInput | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const generatePreview = async () => {
+    setBusy(true);
+    try {
+      const res = await api.previewFactoryBot(prompt);
+      setPreview(res.config);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Couldn't generate preview.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createFromPreview = async () => {
+    setBusy(true);
+    try {
+      const res = await api.createBot(preview!);
+      open(`dm:${res.bot.id}`);
+      toast(`Created ${res.bot.name} (${res.bot.title}).`);
+      onClose();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Couldn't create agent.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <Drawer title="New bot" onClose={onClose}>
-      <BotForm onDone={onClose} />
+    <Drawer title="New agent" onClose={onClose}>
+      <div className="mb-4 flex gap-1.5 rounded-full bg-raised p-1">
+        <button
+          type="button"
+          onClick={() => setMode("nl")}
+          className={clsx("flex-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors", mode === "nl" ? "bg-raised-2 text-ink" : "text-mute")}
+        >
+          Agent Factory (NL)
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("manual")}
+          className={clsx("flex-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors", mode === "manual" ? "bg-raised-2 text-ink" : "text-mute")}
+        >
+          Custom Form
+        </button>
+      </div>
+
+      {mode === "nl" ? (
+        <div className="space-y-4">
+          <Field label="Describe the specialist you need" hint="The factory generates a Zod-validated agent configuration with tools, skills, and permissions.">
+            <textarea
+              className={clsx(inputClass, "min-h-28 resize-y leading-relaxed")}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Create a university admissions research specialist who investigates universities, compares requirements, collects verified evidence, and prepares structured research reports."
+            />
+          </Field>
+          <div className="flex gap-2">
+            <Button variant="secondary" disabled={busy || prompt.trim().length < 10} onClick={generatePreview}>
+              {busy ? "Generating…" : "Preview configuration"}
+            </Button>
+          </div>
+          {preview && (
+            <div className="space-y-3 rounded-2xl bg-raised p-4 ring-1 ring-line">
+              <div className="flex items-center gap-3">
+                <Mascot color={preview.color} size={40} />
+                <div>
+                  <p className="text-[15px] font-semibold">{preview.name} · {preview.title}</p>
+                  <p className="text-[12.5px] text-mute">Approval: {preview.approval} · Format: {preview.expectedOutputFormat}</p>
+                </div>
+              </div>
+              <p className="text-[13px] text-mute">{preview.description}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(preview.skills ?? []).map((s) => (
+                  <span key={s} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11.5px] text-[#8db4ff]">{s}</span>
+                ))}
+                {(preview.capabilities ?? []).map((c) => (
+                  <span key={c} className="rounded-full bg-raised-2 px-2.5 py-0.5 text-[11.5px] text-mute">{c}</span>
+                ))}
+              </div>
+              <pre className="max-h-40 overflow-y-auto rounded-xl bg-app p-3 font-mono text-[11.5px] whitespace-pre-wrap text-mute">
+                {preview.instructions}
+              </pre>
+              <div className="flex justify-end">
+                <Button variant="primary" disabled={busy} onClick={createFromPreview}>
+                  Create & register agent
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <BotForm onDone={onClose} />
+      )}
     </Drawer>
   );
 }

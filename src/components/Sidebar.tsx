@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { MoreHorizontal, PanelLeft, Pin, Plug, Plus, Search, Settings, X } from "lucide-react";
+import { LayoutDashboard, MoreHorizontal, PanelLeft, Pin, Plug, Plus, Search, Settings, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client/api";
 import { timeLabel } from "@/lib/client/format";
@@ -204,7 +204,7 @@ function SidebarFooter() {
 }
 
 export function Sidebar() {
-  const { state, setPanel, setSidebarOpen } = useApp();
+  const { state, setPanel, setSidebarOpen, mode, setMode } = useApp();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [newMenu, setNewMenu] = useState(false);
@@ -263,9 +263,21 @@ export function Sidebar() {
         </div>
       </header>
 
-      <div className="flex flex-col items-center pt-1 pb-5">
-        <Mascot color="#f4f4f4" size={60} />
-        <span className="mt-2 text-[14px] font-medium">OpenCrewBot</span>
+      <div className="flex flex-col items-center pt-1 pb-4">
+        <Mascot color="#f4f4f4" size={56} />
+        <span className="mt-2 text-[14px] font-medium">OpenCrewBot 2.0</span>
+        <button
+          onClick={() => setMode(mode === "console" ? "chat" : "console")}
+          className={clsx(
+            "mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium ring-1 transition-colors",
+            mode === "console"
+              ? "bg-accent text-accent-ink ring-accent"
+              : "bg-raised text-ink ring-line hover:bg-raised-2",
+          )}
+        >
+          <LayoutDashboard size={13} />
+          {mode === "console" ? "Back to Chat" : "Operations Console"}
+        </button>
       </div>
 
       {searching && (

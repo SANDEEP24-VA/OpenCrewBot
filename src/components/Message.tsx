@@ -232,6 +232,8 @@ function routeLabel(message: ChatMessage): string | null {
       return "handed off";
     case "lead":
       return "room lead";
+    case "chief_of_staff":
+      return "Chief of Staff plan";
     case "everyone":
       return null;
   }

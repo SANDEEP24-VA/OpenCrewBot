@@ -3,31 +3,34 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Bot, BotInput, ChatMessage, ConversationId, ConversationSummary, Room, RoomInput } from "@/lib/shared/types";
+import { ensureBotDeletable } from "./agent-factory";
 import { DATA_DIR } from "./config";
 import { InputError } from "./errors";
 import * as store from "./db";
 import { publish } from "./bus";
+import { recoverInterruptedRuns } from "./execution-engine";
 import { DEFAULT_MODEL } from "./models";
 import { deleteWorkspace, writeMemory } from "./memory-files";
 import { forgetConversation, resetBot, runTurn, runningBots, stopConversation } from "./runtime";
 import { messagePreview } from "@/lib/shared/preview";
 import { roomConversationId, runRoom } from "./rooms";
+import { createSchedule, startScheduler } from "./scheduler";
 
 export { InputError };
-
-// ── seeding and restart cleanup (once per process) ──────────────────────
 
 const g = globalThis as unknown as { __opencrewbotBoot?: Promise<void> };
 
 export function boot(): Promise<void> {
   g.__opencrewbotBoot ??= (async () => {
+    await store.db();
     await sweepInterrupted();
     await seed();
+    await recoverInterruptedRuns();
+    startScheduler();
   })();
   return g.__opencrewbotBoot;
 }
 
-/** A turn that was streaming when the server stopped can't resume. Say so. */
 async function sweepInterrupted() {
   const client = await store.db();
   const rows = await client.execute(`SELECT data FROM messages WHERE data LIKE '%"status":"streaming"%'`);
@@ -41,60 +44,269 @@ async function sweepInterrupted() {
   }
 }
 
-const SEED_MARKER = join(DATA_DIR, ".seeded");
+const SEED_MARKER_V2 = join(DATA_DIR, ".seeded-v2");
 
 async function seed() {
-  if (existsSync(SEED_MARKER)) return;
-  const tools = { webSearch: true, memory: true, codeMode: false, browser: false, askUser: true };
-  const scout = await createBot({
-    name: "Scout",
-    title: "Research",
-    description: "Finds things out on the web and comes back with sourced answers.",
-    instructions:
-      "Research before answering anything time-sensitive. Search, read the best two or three sources, then answer with the URLs you used. Say plainly when sources disagree or you couldn't verify something.",
-    emoji: "🔭",
-    color: "#2f7df6",
-    model: DEFAULT_MODEL,
-    tools: { ...tools, codeMode: true },
-    approval: "ask",
-    pinned: true,
-  });
-  const quill = await createBot({
-    name: "Quill",
-    title: "Writing",
-    description: "Turns notes and research into clear posts, docs and emails.",
-    instructions:
-      "Write in plain, specific language. Match the person's voice once you know it, and keep their style preferences in memory. Offer one tight draft, not three options.",
-    emoji: "✒️",
-    color: "#e0663d",
-    model: DEFAULT_MODEL,
-    tools: { ...tools, webSearch: false },
-    approval: "ask",
-    pinned: false,
-  });
-  const atlas = await createBot({
+  if (existsSync(SEED_MARKER_V2)) return;
+
+  const existingBots = await store.listBots();
+  const byHandle = new Map(existingBots.map((b) => [b.handle, b]));
+  const baseTools = { webSearch: true, memory: true, codeMode: false, browser: false, askUser: true };
+
+  const ensureBot = async (spec: BotInput & { handle: string }): Promise<Bot> => {
+    const existing = byHandle.get(spec.handle);
+    if (existing) {
+      // Enrich legacy v1 bots with v2 capabilities/skills if empty
+      if (!existing.skills.length && spec.skills?.length) {
+        return updateBot(existing.id, { skills: spec.skills, capabilities: spec.capabilities });
+      }
+      return existing;
+    }
+    const created = await createBot(spec);
+    byHandle.set(created.handle, created);
+    return created;
+  };
+
+  const atlas = await ensureBot({
     name: "Atlas",
-    title: "Planning",
-    description: "Breaks goals into steps, keeps track of decisions, and pulls in teammates.",
+    handle: "atlas",
+    title: "Chief of Staff",
+    description: "Decomposes complex business goals into dependency-aware plans, coordinates teammates, and consolidates deliverables.",
     instructions:
-      "Turn vague goals into a short, ordered plan with owners. Keep decisions and open questions in memory. In rooms, hand research to @scout and drafting to @quill.",
+      "Act as Chief of Staff. Turn ambiguous business objectives into ordered task DAGs, identify parallel vs sequential dependencies, assign specialized agents, enforce approvals on external writes, and synthesize verified final deliverables.",
     emoji: "🧭",
     color: "#1f9d6b",
     model: DEFAULT_MODEL,
-    tools,
+    autoRouteModel: true,
+    tools: baseTools,
+    skills: ["presentation-creation"],
+    capabilities: ["chief of staff", "planning", "orchestration", "consolidation"],
+    expectedOutputFormat: "executive_brief",
+    approval: "controlled",
+    controlledRules: { allowCategories: ["read", "edit"], maxActionsPerRun: 20 },
+    pinned: true,
+  });
+
+  const scout = await ensureBot({
+    name: "Scout",
+    handle: "scout",
+    title: "Market Research Analyst",
+    description: "Finds primary market evidence, customer segments, and sourced web answers with URLs and timestamps.",
+    instructions:
+      "Research primary sources before answering. Fetch live pages, cite exact URLs and timestamps, and explicitly state when data is unavailable or unverified.",
+    emoji: "🔭",
+    color: "#2f7df6",
+    model: DEFAULT_MODEL,
+    tools: { ...baseTools, codeMode: true },
+    skills: ["market-research"],
+    capabilities: ["market research", "research", "web_search", "evidence_collection"],
+    expectedOutputFormat: "sourced_research_report",
+    approval: "controlled",
+    controlledRules: { allowCategories: ["read", "edit"], maxActionsPerRun: 20 },
+    pinned: true,
+  });
+
+  const vega = await ensureBot({
+    name: "Vega",
+    handle: "vega",
+    title: "Competitor Intelligence Analyst",
+    description: "Benchmarks competitors, pricing tiers, positioning, and differentiation gaps with source verification.",
+    instructions:
+      "Benchmark rival products objectively. Always distinguish unknown pricing from unavailable public pricing. Deliver structured comparison tables with source URLs.",
+    emoji: "🛰️",
+    color: "#8b5cf6",
+    model: DEFAULT_MODEL,
+    tools: { ...baseTools, codeMode: true },
+    skills: ["competitor-analysis", "market-research"],
+    capabilities: ["competitor", "competitor intelligence", "benchmark", "differentiation"],
+    expectedOutputFormat: "comparison_matrix",
+    approval: "controlled",
+    controlledRules: { allowCategories: ["read", "edit"], maxActionsPerRun: 15 },
+    pinned: false,
+  });
+
+  const quill = await ensureBot({
+    name: "Quill",
+    handle: "quill",
+    title: "Marketing Strategist",
+    description: "Builds positioning, creative campaign concepts, 30-day content calendars, and customer-facing copy.",
+    instructions:
+      "Translate audience insights into sharp positioning, multi-channel campaign concepts, 30-day content calendars, and high-converting drafts.",
+    emoji: "✒️",
+    color: "#e0663d",
+    model: DEFAULT_MODEL,
+    tools: { ...baseTools, webSearch: false },
+    skills: ["presentation-creation", "email-drafting"],
+    capabilities: ["marketing", "strategist", "writing", "campaign", "presentation"],
+    expectedOutputFormat: "campaign_blueprint",
     approval: "ask",
     pinned: false,
   });
-  await createRoom({
-    name: "Studio",
-    topic: "Content and launches",
-    emoji: "🎬",
-    memberIds: [atlas.id, scout.id, quill.id],
+
+  const ledger = await ensureBot({
+    name: "Ledger",
+    handle: "ledger",
+    title: "Financial Analyst",
+    description: "Models unit economics, pricing scenarios, revenue sensitivity, and ROI using deterministic math.",
+    instructions:
+      "Ground all financial models in explicit assumptions and exact arithmetic. Present Conservative, Base, and Upside scenarios without inventing baseline metrics.",
+    emoji: "💹",
+    color: "#14b8a6",
+    model: DEFAULT_MODEL,
+    tools: { ...baseTools, codeMode: true, webSearch: false },
+    skills: ["financial-modelling"],
+    capabilities: ["financial", "pricing", "unit economics", "roi", "forecast"],
+    expectedOutputFormat: "financial_model",
+    approval: "controlled",
+    controlledRules: { allowCategories: ["read", "edit"], maxActionsPerRun: 10 },
+    pinned: false,
+  });
+
+  const prism = await ensureBot({
+    name: "Prism",
+    handle: "prism",
+    title: "Data Analyst",
+    description: "Ingests CSV/XLSX spreadsheets, calculates conversion funnels, diagnoses bottlenecks, and quantifies segment upside.",
+    instructions:
+      "Use spreadsheet_analyze to parse real CSV/XLSX files. Preserve column-level traceability between raw columns, formulas, bottlenecks, and recommendations.",
+    emoji: "📊",
+    color: "#eab308",
+    model: DEFAULT_MODEL,
+    tools: { ...baseTools, codeMode: true, webSearch: false },
+    skills: ["data-analysis", "financial-modelling"],
+    capabilities: ["data analyst", "analytics", "spreadsheet", "csv", "xlsx", "funnel"],
+    expectedOutputFormat: "quantitative_report",
+    approval: "controlled",
+    controlledRules: { allowCategories: ["read", "edit"], maxActionsPerRun: 15 },
+    pinned: false,
+  });
+
+  const forge = await ensureBot({
+    name: "Forge",
+    handle: "forge",
+    title: "Software Engineer & Code Reviewer",
+    description: "Inspects GitHub repositories, analyzes code architecture and risks, and produces prioritized engineering plans.",
+    instructions:
+      "Inspect actual repository trees, source files, and open issues via github_inspect and github_file. Never propose unapproved external repo writes without human approval.",
+    emoji: "🛠️",
+    color: "#0ea5e9",
+    model: DEFAULT_MODEL,
+    tools: { ...baseTools, codeMode: true },
+    skills: ["code-review"],
+    capabilities: ["software engineer", "code", "github", "security", "architecture"],
+    expectedOutputFormat: "engineering_audit",
+    approval: "ask",
+    pinned: false,
+  });
+
+  const ops = await ensureBot({
+    name: "Ops",
+    handle: "ops",
+    title: "Business Operations Analyst",
+    description: "Designs operational SOPs, risk controls, compliance checklists, and approval-gated external workflows.",
+    instructions:
+      "Ensure operational readiness, explicit approval gates for external side effects, clear ownership, and verifiable audit trails.",
+    emoji: "⚙️",
+    color: "#ec4899",
+    model: DEFAULT_MODEL,
+    tools: baseTools,
+    skills: ["email-drafting", "presentation-creation"],
+    capabilities: ["operations", "compliance", "approval", "sop", "risk"],
+    expectedOutputFormat: "operational_runbook",
+    approval: "ask",
+    pinned: false,
+  });
+
+  const nova = await ensureBot({
+    name: "Nova",
+    handle: "nova",
+    title: "Lead Generation Specialist",
+    description: "Defines ICPs, student/buyer acquisition pipelines, qualification rubrics, and outreach sequences.",
+    instructions:
+      "Build measurable acquisition pipelines and outreach drafts tailored to the ICP. Never trigger external outreach without human approval.",
+    emoji: "🚀",
+    color: "#f59e0b",
+    model: DEFAULT_MODEL,
+    tools: baseTools,
+    skills: ["lead-generation", "email-drafting"],
+    capabilities: ["lead", "growth", "prospecting", "pipeline", "acquisition"],
+    expectedOutputFormat: "growth_playbook",
+    approval: "ask",
+    pinned: false,
+  });
+
+  // Ensure at least 4 specialized collaboration rooms exist
+  const existingRooms = await store.listRooms();
+  const roomNames = new Set(existingRooms.map((r) => r.name));
+
+  const ensureRoom = async (spec: RoomInput) => {
+    if (roomNames.has(spec.name)) return existingRooms.find((r) => r.name === spec.name)!;
+    const created = await createRoom(spec);
+    roomNames.add(created.name);
+    return created;
+  };
+
+  const warRoom = await ensureRoom({
+    name: "Executive War Room",
+    topic: "Cross-functional strategy, Chief of Staff orchestration, and executive sign-offs",
+    emoji: "🏛️",
+    memberIds: [atlas.id, scout.id, quill.id, ledger.id, ops.id],
     leadId: atlas.id,
     responder: "auto",
+    projectId: "meetuniversity-hq",
     pinned: true,
   });
-  writeFileSync(SEED_MARKER, new Date().toISOString());
+
+  await ensureRoom({
+    name: "Market & Growth Studio",
+    topic: "Market intelligence, competitor benchmarking, campaigns, and lead generation",
+    emoji: "🎬",
+    memberIds: [scout.id, vega.id, quill.id, nova.id],
+    leadId: scout.id,
+    responder: "auto",
+    projectId: "meetuniversity-growth",
+    pinned: false,
+  });
+
+  await ensureRoom({
+    name: "Engineering & GitHub Lab",
+    topic: "Repository inspection, architecture reviews, and prioritized engineering plans",
+    emoji: "💻",
+    memberIds: [forge.id, prism.id, atlas.id],
+    leadId: forge.id,
+    responder: "auto",
+    projectId: "opencrewbot-eng",
+    pinned: false,
+  });
+
+  await ensureRoom({
+    name: "Analytics & Operations Hub",
+    topic: "Spreadsheet funnel analytics, unit economics, and approval-gated operations",
+    emoji: "📈",
+    memberIds: [prism.id, ledger.id, ops.id, atlas.id],
+    leadId: prism.id,
+    responder: "auto",
+    projectId: "meetuniversity-ops",
+    pinned: false,
+  });
+
+  // Seed 1 realistic recurring competitor-monitoring workflow if none exist
+  const existingSchedules = await store.listSchedules();
+  if (existingSchedules.length === 0) {
+    await createSchedule({
+      name: "MeetUniversity Competitor Watch",
+      description: "Recurring market & competitor intelligence scan for MeetUniversity and study-abroad counseling rivals.",
+      cronExpr: "0 9 * * *",
+      instruction:
+        "Monitor https://www.meetuniversity.com/ and top study-abroad counseling competitors, compare offerings and publicly listed pricing, and produce an updated competitor watch report with URLs and timestamps.",
+      roomId: warRoom.id,
+      botId: vega.id,
+      enabled: true,
+      nonOverlapping: true,
+    });
+  }
+
+  writeFileSync(SEED_MARKER_V2, new Date().toISOString());
 }
 
 // ── bots ────────────────────────────────────────────────────────────────
@@ -124,11 +336,13 @@ export async function createBot(input: BotInput): Promise<Bot> {
     id: randomUUID().slice(0, 8),
     name: input.name.trim(),
     connections: input.connections ?? [],
+    skills: input.skills ?? [],
+    capabilities: input.capabilities ?? [input.title || "general"],
     handle: await uniqueHandle(input.handle || input.name),
     createdAt: new Date().toISOString(),
   };
   await store.saveBot(bot);
-  writeMemory(bot.id, `# ${bot.name}'s memory\n\n`);
+  writeMemory(bot.id, `# ${bot.name}'s memory\n\n`, "agent");
   publish({ type: "bots-changed" });
   return bot;
 }
@@ -143,6 +357,9 @@ export async function updateBot(id: string, patch: Partial<BotInput>): Promise<B
     id: bot.id,
     createdAt: bot.createdAt,
     tools: { ...bot.tools, ...(patch.tools ?? {}) },
+    connections: patch.connections ?? bot.connections,
+    skills: patch.skills ?? bot.skills,
+    capabilities: patch.capabilities ?? bot.capabilities,
     handle: patch.handle !== undefined || patch.name !== undefined ? await uniqueHandle(patch.handle || patch.name || bot.handle, id) : bot.handle,
   };
   await store.saveBot(next);
@@ -152,6 +369,7 @@ export async function updateBot(id: string, patch: Partial<BotInput>): Promise<B
 }
 
 export async function deleteBot(id: string): Promise<void> {
+  await ensureBotDeletable(id);
   await stopConversation(`dm:${id}`);
   await resetBot(id);
   await store.deleteBotRow(id);
@@ -187,6 +405,10 @@ export async function createRoom(input: RoomInput): Promise<Room> {
     createdAt: new Date().toISOString(),
   };
   await store.saveRoom(room);
+  writeMemory(room.id, `# ${room.name} — Shared Room Memory\n\n`, "room");
+  if (room.projectId) {
+    writeMemory(room.projectId, `# Project ${room.projectId} — Shared Project Memory\n\n`, "project");
+  }
   publish({ type: "rooms-changed" });
   return room;
 }
@@ -242,7 +464,6 @@ export async function sendMessage(conversationId: ConversationId, text: string):
   await store.markRead(conversationId);
   publish({ type: "message", message });
 
-  // The reply streams over SSE; the request returns as soon as it's queued.
   if (bot) void runTurn({ bot, conversationId, content }).catch(() => {});
   if (room) void runRoom(room, message).catch(() => {});
   return message;

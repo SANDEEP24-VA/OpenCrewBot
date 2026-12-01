@@ -21,6 +21,8 @@ export interface AppState {
   liveViews: Record<string, string>;
   /** Bumped when apps or MCP servers change, so views refetch them. */
   connectionsVersion: number;
+  /** Bumped when workflows, approvals, delegations, or schedules update over SSE. */
+  opsVersion: number;
 }
 
 export const initialState: AppState = {
@@ -36,6 +38,7 @@ export const initialState: AppState = {
   counted: {},
   liveViews: {},
   connectionsVersion: 0,
+  opsVersion: 0,
 };
 
 export type Action =
@@ -157,7 +160,11 @@ function applyEvent(state: AppState, event: ServerEvent): AppState {
       return { ...state, summaries: { ...state.summaries, [event.conversationId]: { ...prev, running: event.botIds } } };
     }
     case "memory-changed":
-      return { ...state, memoryVersion: { ...state.memoryVersion, [event.botId]: (state.memoryVersion[event.botId] ?? 0) + 1 } };
+      return {
+        ...state,
+        memoryVersion: { ...state.memoryVersion, [event.botId]: (state.memoryVersion[event.botId] ?? 0) + 1 },
+        opsVersion: state.opsVersion + 1,
+      };
     case "browser-session": {
       const liveViews = { ...state.liveViews };
       if (event.liveUrl) liveViews[event.botId] = event.liveUrl;
@@ -166,9 +173,14 @@ function applyEvent(state: AppState, event: ServerEvent): AppState {
     }
     case "connections-changed":
       return { ...state, connectionsVersion: state.connectionsVersion + 1 };
+    case "workflow-updated":
+    case "task-updated":
+    case "approval-updated":
+    case "delegation-updated":
+    case "schedule-updated":
+      return { ...state, opsVersion: state.opsVersion + 1 };
     case "bots-changed":
     case "rooms-changed":
-      // The provider refetches the bootstrap payload for these.
       return state;
   }
 }

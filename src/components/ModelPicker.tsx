@@ -175,8 +175,8 @@ function ModelDialog({ value, onPick, onClose }: { value: string; onPick: (id: s
       <p className="mt-4 flex items-start gap-1.5 text-[12px] leading-snug text-faint">
         <Sparkles size={13} className="mt-px shrink-0" />
         <span>
-          {live ? `Live from Nebius Token Factory. Prices are $ in / out per 1M tokens. ` : "Built-in list. Add NEBIUS_API_KEY for the live catalog. "}
-          Auto routing, where Jev picks a model per message, is coming soon.
+          {live ? "Live multi-provider catalog (Nebius Token Factory, local Ollama, OpenAI-compatible, Mock). " : "Built-in catalog. Add NEBIUS_API_KEY or run local Ollama for live inference. "}
+          Enable task-based auto routing on any agent to pick fast vs. strong models automatically.
         </span>
       </p>
     </Drawer>

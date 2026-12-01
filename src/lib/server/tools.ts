@@ -7,10 +7,17 @@ import { createTavilyCrawlTool, createTavilyExtractTool, createTavilySearchTool 
 import { QuickJsCodeModeTransport } from "@mastra/quickjs";
 import { z } from "zod";
 import type { Bot, Source } from "@/lib/shared/types";
-import { appendMemory, editMemory } from "./memory-files";
+import { addMemoryWithProvenance, editMemory } from "./memory-files";
 import { publish } from "./bus";
 import { keys } from "./config";
 import { mcpServerNames } from "./connectors";
+import { fetchWebIntel } from "./integrations/web-intel";
+import { inspectGithubRepo, readGithubFile, createGithubIssueGated } from "./integrations/github";
+import { analyzeSalesFunnel } from "./spreadsheet";
+import { getSkill, listSkills } from "./skills";
+import { delegateToAgent } from "./collaboration";
+import { safeWorkspacePath } from "./security";
+import { DATA_DIR } from "./config";
 
 export const CODE_MODE_TOOL = "execute_typescript";
 
@@ -19,15 +26,24 @@ function memoryTools(botId: string): ToolsInput {
     memory_add: createTool({
       id: "memory_add",
       description:
-        "Save one durable fact to your MEMORY.md (a preference, a decision, something about the person or your ongoing work). One short line per call.",
+        "Save one durable fact with provenance to your MEMORY.md (a preference, decision, or ongoing project note). One short line per call.",
       inputSchema: z.object({
         note: z.string().min(1).describe("The fact, as one short sentence."),
-        section: z.string().optional().describe("Optional heading to file it under, e.g. 'About the person' or 'Projects'."),
+        section: z.string().optional().describe("Optional heading to file it under, e.g. 'Preferences' or 'Projects'."),
+        reason: z.string().optional().describe("Why this note is being saved."),
       }),
-      execute: async ({ note, section }) => {
-        appendMemory(botId, note, section);
+      execute: async ({ note, section, reason }) => {
+        const res = await addMemoryWithProvenance({
+          scope: "agent",
+          scopeId: botId,
+          note,
+          section,
+          authorType: "bot",
+          authorId: botId,
+          reason: reason || "Agent memory update",
+        });
         publish({ type: "memory-changed", botId });
-        return { saved: true };
+        return { saved: true, recordId: res.record.id };
       },
     }),
     memory_edit: createTool({
@@ -53,6 +69,90 @@ function webTools(): ToolsInput {
   };
 }
 
+function workforceTools(bot: Bot): ToolsInput {
+  return {
+    web_intel_fetch: createTool({
+      id: "web_intel_fetch",
+      description: "Fetch and extract live title, headings, links, and text from a public https/http URL with SSRF protection.",
+      inputSchema: z.object({ url: z.string().url() }),
+      execute: async ({ url }) => {
+        const intel = await fetchWebIntel(url);
+        return {
+          url: intel.finalUrl,
+          status: intel.status,
+          title: intel.title,
+          metaDescription: intel.metaDescription,
+          headings: intel.headings.slice(0, 10),
+          excerpt: intel.wrappedContent,
+          fetchedAt: intel.fetchedAt,
+          results: [{ title: intel.title, url: intel.finalUrl }],
+        };
+      },
+    }),
+    github_inspect: createTool({
+      id: "github_inspect",
+      description: "Inspect a GitHub repository (metadata, file tree, README, open issues). Accepts 'owner/repo' or GitHub URL.",
+      inputSchema: z.object({ repo: z.string().min(3) }),
+      execute: async ({ repo }) => inspectGithubRepo(repo),
+    }),
+    github_file: createTool({
+      id: "github_file",
+      description: "Read a specific file from a GitHub repository.",
+      inputSchema: z.object({ repo: z.string().min(3), path: z.string().min(1), ref: z.string().optional() }),
+      execute: async ({ repo, path, ref }) => readGithubFile(repo, path, ref),
+    }),
+    github_create_issue: createTool({
+      id: "github_create_issue",
+      description: "Create a GitHub issue (always requires backend approval unless full access).",
+      inputSchema: z.object({
+        repo: z.string().min(3),
+        title: z.string().min(3),
+        body: z.string().min(1),
+        approvalId: z.string().optional(),
+      }),
+      execute: async ({ repo, title, body, approvalId }) => createGithubIssueGated({ bot, repoRef: repo, title, body, approvalId }),
+    }),
+    spreadsheet_analyze: createTool({
+      id: "spreadsheet_analyze",
+      description: "Parse a CSV or XLSX spreadsheet inside the data directory and compute funnel, conversion, segment, and revenue metrics.",
+      inputSchema: z.object({ filePath: z.string().min(1) }),
+      execute: async ({ filePath }) => {
+        const safePath = safeWorkspacePath(DATA_DIR, filePath.replace(/^data[\\/]/i, ""));
+        return analyzeSalesFunnel(safePath);
+      },
+    }),
+    load_skill: createTool({
+      id: "load_skill",
+      description: "Load the full structured manifest and validation rules for a reusable skill by id.",
+      inputSchema: z.object({ skillId: z.string().min(1) }),
+      execute: async ({ skillId }) => {
+        const skill = getSkill(skillId);
+        if (!skill) return { found: false, available: listSkills().map((s) => s.id) };
+        return { found: true, skill };
+      },
+    }),
+    delegate_to_agent: createTool({
+      id: "delegate_to_agent",
+      description: "Delegate a structured subtask or verification request to another specialized teammate by bot ID.",
+      inputSchema: z.object({
+        targetBotId: z.string().min(1),
+        objective: z.string().min(5),
+        context: z.string().default(""),
+        expectedOutput: z.string().optional(),
+      }),
+      execute: async ({ targetBotId, objective, context, expectedOutput }) =>
+        delegateToAgent({
+          sourceBotId: bot.id,
+          targetBotId,
+          objective,
+          context,
+          expectedOutput,
+          depth: 1,
+        }),
+    }),
+  };
+}
+
 export interface BotToolset {
   tools: ToolsInput;
   /** Extra prompt text the tools need (Code Mode's function stubs). */
@@ -66,18 +166,21 @@ export function buildTools(bot: Bot): BotToolset {
   const instructions: string[] = [];
   const capabilities: string[] = [];
 
+  Object.assign(tools, workforceTools(bot));
+  capabilities.push(
+    "Fetch live public web pages (web_intel_fetch), inspect GitHub repositories (github_inspect, github_file), analyze CSV/XLSX files (spreadsheet_analyze), load skills (load_skill), and delegate subtasks (delegate_to_agent).",
+  );
+
   if (bot.tools.webSearch && keys.tavily()) {
     Object.assign(tools, webTools());
     capabilities.push("Search the web (web_search), read pages (read_page) and crawl sites (crawl_site). Cite the URLs you used.");
   } else if (bot.tools.webSearch) {
-    capabilities.push("Web search is switched on for you, but no Tavily key is set yet, so you can't search right now. Say so if asked.");
+    capabilities.push("Use web_intel_fetch for direct URL reading (Tavily search key is not set).");
   }
   if (bot.tools.memory) {
     Object.assign(tools, memoryTools(bot.id));
   }
   if (bot.tools.codeMode) {
-    // The program runs in a QuickJS (WebAssembly) isolate with no filesystem or
-    // network; its only reach is the tools passed here, bridged back to the host.
     const reachable = { ...tools };
     const codeMode = createCodeMode({ tools: reachable, timeout: 60_000 }, new QuickJsCodeModeTransport({ memoryLimitMb: 128 }));
     tools[CODE_MODE_TOOL] = codeMode.tool;
@@ -88,23 +191,35 @@ export function buildTools(bot: Bot): BotToolset {
   }
   if (bot.tools.browser && keys.browserbase()) {
     capabilities.push(
-      "Drive a real cloud browser with the browser_* tools for pages that need clicks, forms or JavaScript. Start with browser_goto, then browser_snapshot to get element refs. The person can watch you live. Prefer read_page for plain reading; it's faster.",
+      "Drive a real cloud browser with the browser_* tools for pages that need clicks, forms or JavaScript. Start with browser_goto, then browser_snapshot to get element refs. The person can watch you live. Prefer read_page or web_intel_fetch for plain reading; it's faster.",
     );
   } else if (bot.tools.browser) {
-    capabilities.push("The browser is switched on for you, but no Browserbase key is set yet, so browsing will fail. Say so if asked.");
+    capabilities.push("Cloud browser (Browserbase) is switched on, but BROWSERBASE_API_KEY is not set yet.");
   }
   return { tools, instructions, capabilities };
 }
 
-/** Which approval policy a tool falls under. Read and memory tools never ask;
- * acting in the browser does, unless the bot has Full access. */
-/** MCP tool names that only look things up. A heuristic over the tool's own name:
- * anything that doesn't read clearly as a lookup asks first. */
-const READ_ONLY_VERB = /^(get|list|search|read|fetch|find|view|show|describe|lookup|query)(_|$)/;
+const READ_ONLY_VERB = /^(get|list|search|read|fetch|find|view|show|describe|lookup|query|inspect)(_|$)/;
 
 export function toolCategory(toolName: string): ToolCategory | null {
-  if (["web_search", "read_page", "crawl_site", "ask_user", CODE_MODE_TOOL].includes(toolName)) return "read";
-  // Composio: looking up actions is free; running them ("multi execute", the remote workbench) asks.
+  if (
+    [
+      "web_search",
+      "read_page",
+      "crawl_site",
+      "web_intel_fetch",
+      "github_inspect",
+      "github_file",
+      "spreadsheet_analyze",
+      "load_skill",
+      "ask_user",
+      CODE_MODE_TOOL,
+    ].includes(toolName)
+  ) {
+    return "read";
+  }
+  if (toolName === "github_create_issue") return "execute";
+  if (toolName === "delegate_to_agent") return "other";
   if (toolName.startsWith("COMPOSIO_")) {
     return /SEARCH_TOOLS|GET_TOOL_SCHEMAS|MANAGE_CONNECTIONS/.test(toolName) ? "read" : "mcp";
   }
@@ -119,8 +234,6 @@ export function toolCategory(toolName: string): ToolCategory | null {
   return "other";
 }
 
-// ── how tool calls look in chat ─────────────────────────────────────────
-
 function host(url: unknown): string {
   try {
     return new URL(String(url)).host.replace(/^www\./, "");
@@ -129,7 +242,6 @@ function host(url: unknown): string {
   }
 }
 
-/** "SLACK_SEND_MESSAGE" → "Slack: send message" */
 function composioAction(slug: string): string {
   const [app, ...rest] = String(slug).toLowerCase().split("_");
   return `${app.charAt(0).toUpperCase()}${app.slice(1)}: ${rest.join(" ")}`;
@@ -155,6 +267,20 @@ export function toolLabel(name: string, args: unknown): { label: string; detail?
   switch (name) {
     case "web_search":
       return { label: "Searched the web", detail: String(a.query ?? "") };
+    case "web_intel_fetch":
+      return { label: "Fetched live page", detail: host(a.url) };
+    case "github_inspect":
+      return { label: "Inspected GitHub repo", detail: String(a.repo ?? "") };
+    case "github_file":
+      return { label: "Read GitHub file", detail: `${a.repo ?? ""}/${a.path ?? ""}` };
+    case "github_create_issue":
+      return { label: "Create GitHub issue", detail: String(a.title ?? "") };
+    case "spreadsheet_analyze":
+      return { label: "Analyzed spreadsheet", detail: String(a.filePath ?? "") };
+    case "load_skill":
+      return { label: "Loaded skill", detail: String(a.skillId ?? "") };
+    case "delegate_to_agent":
+      return { label: "Delegated subtask", detail: String(a.targetBotId ?? "") };
     case "read_page": {
       const urls = Array.isArray(a.urls) ? a.urls : [a.urls ?? a.url];
       return { label: "Read", detail: urls.map(host).join(", ") };
@@ -192,6 +318,7 @@ export function toolPreview(result: unknown): string | undefined {
   if (typeof result === "string") return result.slice(0, 400);
   const r = result as Record<string, unknown>;
   if (typeof r.answer === "string" && r.answer) return r.answer.slice(0, 400);
+  if (typeof r.markdownReport === "string" && r.markdownReport) return r.markdownReport.slice(0, 400);
   if (typeof r.error === "string") return r.error.slice(0, 400);
   if (typeof r.reason === "string") return r.reason.slice(0, 400);
   try {

@@ -12,9 +12,12 @@ import { NewBotDrawer } from "./BotForms";
 import { NewRoomDrawer } from "./RoomForms";
 import { SettingsPanel } from "./SettingsPanel";
 import { ConnectionsPanel } from "./ConnectionsPanel";
+import { WorkforceConsole } from "./WorkforceConsole";
 
 /** Modal sheets. Editing an existing bot or room happens in the inspector instead. */
 export type Panel = { kind: "new-bot" } | { kind: "new-room" } | { kind: "settings" } | { kind: "connections" } | null;
+
+export type WorkspaceMode = "chat" | "console";
 
 /** Bots use details/memory/browser; rooms use members/settings. */
 export type InspectorTab = "details" | "memory" | "browser" | "members" | "settings";
@@ -33,6 +36,8 @@ interface AppContext {
   setInspector: (next: InspectorState) => void;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  mode: WorkspaceMode;
+  setMode: (mode: WorkspaceMode) => void;
   toast: (message: string) => void;
 }
 
@@ -66,6 +71,7 @@ const isWide = () => window.matchMedia("(min-width: 1280px)").matches;
 export function OpenCrewBotApp() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [panel, setPanel] = useState<Panel>(null);
+  const [mode, setMode] = useState<WorkspaceMode>("chat");
   const [inspector, setInspectorState] = useState<InspectorState>({ open: false, tab: "details" });
   const [sidebarOpen, setSidebarState] = useState(true);
   const [toastText, setToastText] = useState<string | null>(null);
@@ -117,6 +123,7 @@ export function OpenCrewBotApp() {
     (id: ConversationId | null) => {
       dispatch({ type: "open", id });
       if (id) {
+        setMode("chat");
         void loadTranscript(id);
         if (window.location.hash !== `#${id}`) window.history.replaceState(null, "", `#${id}`);
       } else {
@@ -189,10 +196,10 @@ export function OpenCrewBotApp() {
   }, [state.active, activeUnreadMarker]);
 
   const value = useMemo(
-    () => ({ state, dispatch, open, refresh, setPanel, inspector, setInspector, sidebarOpen, setSidebarOpen, toast }),
-    [state, open, refresh, inspector, setInspector, sidebarOpen, setSidebarOpen, toast],
+    () => ({ state, dispatch, open, refresh, setPanel, inspector, setInspector, sidebarOpen, setSidebarOpen, mode, setMode, toast }),
+    [state, open, refresh, inspector, setInspector, sidebarOpen, setSidebarOpen, mode, toast],
   );
-  const showInspector = inspector.open && Boolean(state.active);
+  const showInspector = mode === "chat" && inspector.open && Boolean(state.active);
 
   return (
     <Ctx.Provider value={value}>
@@ -200,14 +207,14 @@ export function OpenCrewBotApp() {
         <div
           className={clsx(
             "h-full shrink-0 border-r border-line",
-            state.active ? "hidden" : "flex w-full",
+            state.active && mode === "chat" ? "hidden" : "flex w-full",
             sidebarOpen ? "md:flex md:w-[312px]" : "md:hidden",
           )}
         >
           <Sidebar />
         </div>
-        <main className={clsx("relative h-full min-w-0 flex-1", state.active ? "flex" : "hidden md:flex")}>
-          <ChatView />
+        <main className={clsx("relative h-full min-w-0 flex-1", state.active || mode === "console" ? "flex" : "hidden md:flex")}>
+          {mode === "console" ? <WorkforceConsole onBackToChat={() => setMode("chat")} /> : <ChatView />}
         </main>
         {showInspector && (
           <>
