@@ -1,0 +1,19 @@
+{
+  "artifact": "regression-tests",
+  "timestamp": "2026-12-01T00:00:00Z",
+  "environment": "win32 Node v24.19.0 pnpm 11.21.0 Next.js 16.4.6",
+  "command": "pnpm install --frozen-lockfile; pnpm exec next typegen; pnpm exec tsc --noEmit; pnpm lint; pnpm test; pnpm audit --prod; pnpm build; pnpm test:e2e",
+  "execution_mode": "deterministic-offline + live-where-available",
+  "result": {
+    "pnpm install --frozen-lockfile": "PASS",
+    "next typegen": "PASS",
+    "tsc --noEmit": "PASS",
+    "eslint": "PASS",
+    "pnpm test": { "total": 47, "passed": 46, "failed": 0, "skipped": 1, "flaky": 1, "note": "1 environment-skipped symlink; observed transient live DeepWiki MCP tools>=1 flake once, passes on re-run, not caused by changes; live Ollama not skipped when Ollama running" },
+    "pnpm audit --prod": { "total": 17, "critical": 0, "high": 9, "moderate": 8, "low": 0, "note": "reduced from 38; unresolved table in docs/testing-and-evidence.md; NOT zero" },
+    "pnpm build": "PASS",
+    "pnpm test:e2e": { "passed": 3, "failed": 0, "note": "real Chrome via Playwright; NOT the full 11-journey matrix" }
+  },
+  "limitations": ["counts vary with live network + local Ollama availability", "external provider cancellation not guaranteed", "at-least-once not exactly-once"],
+  "sanitized": true
+}

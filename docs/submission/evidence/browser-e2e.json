@@ -1,0 +1,20 @@
+{
+  "artifact": "browser-e2e",
+  "timestamp": "2026-12-01T00:00:00Z",
+  "environment": "win32; Playwright 1.64.0 + @playwright/test 1.64.0; real system Chrome (channel=chrome); next start on 127.0.0.1; isolated OPENCREWBOT_DATA_DIR",
+  "command": "pnpm build && pnpm test:e2e",
+  "execution_mode": "real browser E2E (not screenshot-only)",
+  "result": { "passed": 3, "failed": 0, "skipped": 0 },
+  "suite_file": "tests/e2e/app.spec.ts",
+  "config": "playwright.config.ts",
+  "journeys_executed": [
+    "T1 application startup; body visible; no major pageerror; GET /api/bootstrap ok; >=9 agents + >=4 rooms",
+    "T3 collaboration rooms rendered (Executive War Room / Market & Growth Studio / Engineering & GitHub Lab / Analytics & Operations Hub); Operations Console opens; Back to Chat/Executions/Approval",
+    "T11 responsive narrow viewport (480px); no horizontal body overflow"
+  ],
+  "screenshots_on_failure": true,
+  "trace_on_failure": true,
+  "screenshots_captured": [],
+  "sanitized": true,
+  "limitations": ["full 11-journey matrix not yet implemented; screenshots-on-failure configured but no failure screenshots generated; CI installs Playwright chromium separately"]
+}

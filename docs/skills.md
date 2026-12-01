@@ -11,7 +11,7 @@ Implemented in [src/lib/server/skills.ts](file:///c:/Users/Sandeep/OneDrive/Docu
 | `financial-modelling` | Financial Modelling | finance | `spreadsheet_analyze`, `execute_typescript` |
 | `presentation-creation` | Presentation Creation | communications | `memory_add` |
 | `email-drafting` | Email Drafting | communications | `memory_add` |
-| `code-review` | Code Review | engineering | `github_inspect`, `github_file`, `github_issues` |
+| `code-review` | Code Review | engineering | `github_inspect`, `github_file`, `github_create_issue` |
 | `data-analysis` | Data Analysis | analytics | `spreadsheet_analyze` |
 | `lead-generation` | Lead Generation | growth | `web_intel_fetch`, `web_search`, `memory_add` |
 

@@ -1,0 +1,50 @@
+{
+  "artifact": "live-integrations",
+  "timestamp": "2026-12-01T00:00:00Z",
+  "environment": "win32 Node v24.19.0; no cloud credentials; local Ollama present",
+  "sanitized": true,
+  "integrations": [
+    {
+      "name": "GitHub REST",
+      "type": "integration",
+      "endpoint": "https://api.github.com",
+      "operations_executed": ["GET /zen", "GET /repos/Studio1-OSS/OpenCrewBot", "GET git/trees", "GET readme", "GET issues", "GET contents/package.json"],
+      "execution_mode": "live-unauthenticated-read",
+      "success": true,
+      "evidence": "api.github.com/zen->200; /repos/Studio1-OSS/OpenCrewBot->200; inspectGithubRepo returned fullName + treePaths=82 + stars; untrusted-wrapped README; tests/06",
+      "source_reference": "src/lib/server/integrations/github.ts",
+      "authentication_required": false,
+      "safe_output_summary": "public repo metadata + file tree + README excerpt + open issues + file read; NO writes performed",
+      "writes": "createGithubIssueGated requires GITHUB_TOKEN + backend approval + action-fingerprint; NOT performed; no unintended upstream changes; isolated-test-repo write not executed (no token)"
+    },
+    {
+      "name": "DeepWiki MCP",
+      "type": "MCP-compatible integration",
+      "endpoint": "https://mcp.deepwiki.com/mcp",
+      "operations_executed": ["initialize", "tools/list", "testServer"],
+      "execution_mode": "live-MCP-over-HTTP",
+      "success": true,
+      "evidence": "testServer -> tools>=1; tests/07 live; untrusted-wrapped results",
+      "source_reference": "src/lib/server/mcp-servers.ts + @mastra/mcp",
+      "authentication_required": false,
+      "safe_output_summary": "tool discovery; transient tools==0 flake observed once; untrusted-wrapped; NOT model provider",
+      "note": "tool invocation exercised via tests/11 wrapping + @mastra/mcp pipeline; structured output safe"
+    },
+    {
+      "name": "Context7 MCP",
+      "type": "MCP-compatible integration (independent, not DeepWiki)",
+      "endpoint": "https://mcp.context7.com/mcp",
+      "operations_executed": ["initialize", "tools/list", "testServer"],
+      "execution_mode": "live-MCP-over-HTTP",
+      "success": true,
+      "evidence": "mcp.context7.com/mcp reachable; testServer -> tools=2; independent separate service from DeepWiki; @modelcontextprotocol/client@2.3.0",
+      "source_reference": "src/lib/server/mcp-servers.ts",
+      "authentication_required": false,
+      "safe_output_summary": "2 tools discovered (docs/library resolution); read-only; untrusted-wrapped; no credentials",
+      "note": "third qualifying live integration; NOT counting local contract server; NOT model provider"
+    }
+  ],
+  "credential_gated_unverified": ["Tavily", "Composio", "Browserbase", "Jev", "Nebius", "OpenAI-compatible", "GITHUB_TOKEN write"],
+  "model_providers_not_counted_as_integrations": ["Ollama", "Nebius", "OpenAI-compatible", "Mock"],
+  "limitations": ["unauthenticated GitHub 60/hr", "external network variability", "MCP server trust owner"]
+}

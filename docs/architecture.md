@@ -1,6 +1,6 @@
 # OpenCrewBot 2.0 Architecture
 
-OpenCrewBot 2.0 extends the original Next.js 16 + Mastra `AgentController` chat application with a Chief of Staff planner, a SQLite-backed durable task execution engine, a multi-agent collaboration protocol, scoped memory with provenance, reusable skills, backend-enforced approvals, scheduled workflows, and multi-provider model routing.
+OpenCrewBot 2.0 extends the original Next.js 16.4.6 + Mastra `AgentController` chat application with a Chief of Staff planner, a SQLite-backed durable task execution engine, a multi-agent collaboration protocol, scoped memory with provenance, reusable skills, backend-enforced approvals, scheduled workflows, and multi-provider model routing.
 
 ---
 
@@ -8,7 +8,7 @@ OpenCrewBot 2.0 extends the original Next.js 16 + Mastra `AgentController` chat 
 
 ```mermaid
 flowchart TB
-    UI["Next.js 16 Frontend<br/>ChatView · WorkforceConsole · SSE Store"]
+    UI["Next.js 16.4.6 Frontend<br/>ChatView · WorkforceConsole · SSE Store"]
     Proxy["src/proxy.ts<br/>Localhost Host &amp; Same-Origin Guard"]
     API["Next.js Route Handlers (/api/*)"]
     Bus["In-Memory SSE Event Bus (bus.ts)"]

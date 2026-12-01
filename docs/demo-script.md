@@ -30,3 +30,8 @@
 1. Open **Integrations & Analytics** -> click **Run Live Probe** (showing Web Intel live on `meetuniversity.com` and MCP status) and **Analyze Sample Funnel** (or upload a `.csv`/`.xlsx`) to display computed conversion rates, segment revenue bars, bottlenecks, and upside.
 2. Open **Schedules** to show `MeetUniversity Competitor Watch` (`0 9 * * *`), pause/resume, and execution history.
 3. Open **Models & Usage** to highlight local Ollama detection, task-based routing, and token/latency logs.
+
+## Screenshots to capture (actual app; no fake screenshots)
+Capture from `pnpm build && pnpm start` (127.0.0.1:3000): `Operations Console` home; `Executions & DAG`; `Approval Centre` pending+rejected+audit; `Agents, Skills & Memory` (Memory Manager + provenance); `Skills` (8); `Integrations & Analytics` (health + CSV/XLSX); `Models & Usage`; `Schedules` (`MeetUniversity Competitor Watch`); `Business Demos` Demo 1-7; chat streaming; local-only.
+## 5-10 minute recorded walkthrough (script ready; NOT recorded here)
+No video has been recorded. Follow `docs/demo-script.md` timeline + capture screenshots above.

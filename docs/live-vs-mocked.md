@@ -16,3 +16,10 @@ OpenCrewBot 2.0 strictly distinguishes genuinely live integrations from local ex
 | **Composio OAuth Apps (`COMPOSIO_API_KEY`)** | **Unverified Live (Adapter Implemented)** | Key unset; Slack/Gmail/Notion OAuth requires `COMPOSIO_API_KEY`. |
 | **Browserbase Cloud Browser (`BROWSERBASE_API_KEY`)** | **Unverified Live (Adapter Implemented)** | Key unset; `@mastra/agent-browser` + CDP session manager implemented. |
 | **Jev Room Router (`TYPESAFE_API_KEY`)** | **Unverified Live (Fallback Verified)** | Key unset; Auto rooms deterministically fall back to room lead (`Atlas`). |
+
+## Hardening addendum
+- **Next.js `16.4.6`** (patched; no `next` advisory); `pnpm audit --prod` transitive unresolved (see `docs/testing-and-evidence.md`).
+- **Approvals:** `executeWithApprovalGate` + `claimApprovedExecution` + `action_fingerprint` SHA-256 + `approvals.action_fingerprint` (migration v5); `docs/security-and-approvals.md`.
+- **MCP/Composio outputs:** external results `<<<UNTRUSTED_DATA>>>` (`wrapExternalToolResult`, `src/lib/server/connectors.ts`).
+- **At-least-once, not exactly-once;** `operation_idempotency` v6 + `runOperationOnce`; cancellation-safe.
+- **`controlled`:** not blanket-`ask`; `enforceToolPolicy`; see `docs/security-and-approvals.md`.
