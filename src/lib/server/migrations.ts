@@ -240,6 +240,75 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    // Effectively-once side effects: rich operation lifecycle + transactional outbox.
+    version: 7,
+    name: "effectively_once_operations_outbox",
+    statements: [
+      // CREATED | CLAIMED | EXECUTING | SUCCEEDED | FAILED | OUTCOME_UNKNOWN | RECONCILIATION_REQUIRED
+      // (legacy statuses in_progress/done from operation_idempotency v6 remain readable)
+      "ALTER TABLE operation_idempotency ADD COLUMN operation_status TEXT",
+      "ALTER TABLE operation_idempotency ADD COLUMN provider_op_id TEXT",
+      "ALTER TABLE operation_idempotency ADD COLUMN response_json TEXT",
+      "ALTER TABLE operation_idempotency ADD COLUMN lease_owner TEXT",
+      "ALTER TABLE operation_idempotency ADD COLUMN lease_expires_at TEXT",
+      "ALTER TABLE operation_idempotency ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE operation_idempotency ADD COLUMN last_error TEXT",
+      "ALTER TABLE operation_idempotency ADD COLUMN reconciliation_json TEXT",
+      `CREATE TABLE IF NOT EXISTS outbox (
+        id TEXT PRIMARY KEY,
+        operation_key TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        payload_json TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'PENDING',  -- PENDING | SENT | FAILED
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT
+      )`,
+      "CREATE INDEX IF NOT EXISTS outbox_status ON outbox (status, created_at)",
+      "CREATE INDEX IF NOT EXISTS outbox_op ON outbox (operation_key)",
+    ],
+  },
+  {
+    // Controlled Access: concurrency-safe per-run action budgets.
+    version: 8,
+    name: "controlled_access_action_budgets",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS action_budgets (
+        scope_key TEXT PRIMARY KEY,          -- e.g. run:<runId> or bot:<botId>
+        used INTEGER NOT NULL DEFAULT 0,
+        max_actions INTEGER NOT NULL DEFAULT 15,
+        window_started_at TEXT NOT NULL,
+        window_ms INTEGER NOT NULL DEFAULT 0, -- 0 = no time window
+        updated_at TEXT NOT NULL
+      )`,
+    ],
+  },
+  {
+    // Secure single-owner authentication: server-side sessions + persisted rate limiting.
+    version: 9,
+    name: "auth_sessions_rate_limits",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS auth_sessions (
+        id TEXT PRIMARY KEY,                 -- session nonce (never the raw token)
+        subject TEXT NOT NULL,               -- owner username
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        revoked_at TEXT,
+        last_seen_at TEXT,
+        ip TEXT,
+        user_agent TEXT
+      )`,
+      "CREATE INDEX IF NOT EXISTS auth_sessions_subject ON auth_sessions (subject, revoked_at)",
+      `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+        key TEXT PRIMARY KEY,                -- e.g. login:<ip>
+        count INTEGER NOT NULL DEFAULT 0,
+        reset_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

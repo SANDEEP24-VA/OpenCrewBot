@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-12-01T10:19:51.673Z",
+  "data": {
+    "toolsDiscovered": 3,
+    "sample": [
+      "deepwiki_ask_wiki_question",
+      "deepwiki_read_wiki_contents",
+      "deepwiki_read_wiki_structure"
+    ],
+    "genuineCall": true,
+    "callResultSample": "{\"result\":\"Available pages for mastra-ai/mastra:\\n\\n- 1 Overview\\n  - 1.1 Monorepo Structure and Package Organization\\n  - 1.2 System Architecture Overview\\n- 2 Mastra Core and Configuration\\n  - 2.1 Configuration Schema and Options\\n  - 2.2 RequestContext and Dynamic Configuration\\n- 3 Agent System"
+  }
+}

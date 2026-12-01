@@ -1,6 +1,6 @@
 # Scheduled AI Workflows
 
-Implemented in [src/lib/server/scheduler.ts](file:///c:/Users/Sandeep/OneDrive/Documents/EDXSO/OpenCrewBot/src/lib/server/scheduler.ts) and exposed via `/api/schedules`.
+Implemented in [src/lib/server/scheduler.ts](src/lib/server/scheduler.ts) and exposed via `/api/schedules`.
 
 ## Capabilities
 - **Schedule Validation:** `validateCronExpr()` validates 5-field cron expressions (`min hour dom month dow`) including ranges, lists, and steps (`*/15`), alongside millisecond intervals (`intervalMs >= 1000`).

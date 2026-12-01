@@ -1,0 +1,9 @@
+{
+  "artifact": "video-recording-status",
+  "unnarrated": "docs/submission/evidence/demo-recording-final.webm",
+  "namedFinal": "docs/submission/evidence/final-narrated-demonstration.webm",
+  "narrated": false,
+  "narrationStatus": "UNNARRATED; ~8-min synchronized narration = USER ACTION; no reliable local TTS; no microphone; not claiming narrated completion",
+  "script": "docs/submission/FINAL_VIDEO_SCRIPT.md",
+  "quality": "real footage; no fabrication; no secrets; 5-10min target script; sync not performed"
+}

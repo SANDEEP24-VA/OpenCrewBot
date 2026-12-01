@@ -241,11 +241,59 @@ export function evaluateToolPolicy(params: {
   targetHost?: string;
   actionsInRun?: number;
   isExternalWrite?: boolean;
+  /** Which integration (e.g. "github", "mcp", "composio", "mcp:<id>", "composio:<app>"). */
+  integration?: string;
+  /** Concrete target resource (e.g. "owner/repo"). */
+  resource?: string;
+  /** Injectable clock (epoch ms) for time-limit checks. */
+  now?: number;
 }): PolicyDecision {
   const { bot, toolName, category, targetHost, actionsInRun = 0, isExternalWrite = false } = params;
   const rules = bot.controlledRules;
+  const now = params.now ?? Date.now();
+  const integration = params.integration;
+  const resource = params.resource;
 
-  // Hard host allowlist check when configured in controlled mode
+  // ── HARD RESTRICTIONS (apply in EVERY mode incl. full; cannot be approved away) ──
+
+  // Prohibited tools / categories are always denied.
+  if (rules?.prohibitedTools?.includes(toolName)) {
+    return { allowed: false, requiresApproval: false, riskLevel: "high", reason: `Tool "${toolName}" is prohibited for ${bot.name}.` };
+  }
+  if (rules?.prohibitedCategories?.includes(category)) {
+    return { allowed: false, requiresApproval: false, riskLevel: "high", reason: `Category "${category}" is prohibited for ${bot.name}.` };
+  }
+  // Allowed-tools allowlist (when configured) hard-denies anything else.
+  if (rules?.allowedTools?.length && !rules.allowedTools.includes(toolName)) {
+    return { allowed: false, requiresApproval: false, riskLevel: "high", reason: `Tool "${toolName}" not in allowedTools for ${bot.name}.` };
+  }
+  // Disallowed integrations hard-deny (even under full access); never merely approval-gated.
+  if (rules?.allowedIntegrations?.length && integration) {
+    const ok = rules.allowedIntegrations.some((a) => integration === a || integration.startsWith(a + ":") || a === integration.split(":")[0]);
+    if (!ok) {
+      return { allowed: false, requiresApproval: false, riskLevel: "high", reason: `Integration "${integration}" not in allowedIntegrations for ${bot.name}.` };
+    }
+  }
+  // Private-network / prohibited hosts are always blocked (SSRF defense in depth).
+  // Robust normalization: strip scheme, path, port, brackets, www.; handle IPv4/IPv6.
+  if (targetHost) {
+    let h = targetHost.trim().toLowerCase();
+    try { h = new URL(h.includes("://") ? h : `http://${h}`).hostname; } catch { /* keep raw */ }
+    h = h.replace(/^\[|\]$/g, "").replace(/^www\./, "");
+    // strip :port for IPv4 (URL.hostname already strips; raw inputs may not)
+    const hostOnly = h.includes(":") && !h.includes("::") ? h.split(":")[0] : h;
+    const candidate = isIP(hostOnly) ? hostOnly : h;
+    if (BLOCKED_HOSTNAMES.has(h) || BLOCKED_HOSTNAMES.has(hostOnly) || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localhost")) {
+      return { allowed: false, requiresApproval: false, riskLevel: "high", reason: `Host "${targetHost}" is a private/internal destination; always blocked.` };
+    }
+    if (isIP(candidate) && isPrivateOrReservedIp(candidate)) {
+      return { allowed: false, requiresApproval: false, riskLevel: "high", reason: `Host "${targetHost}" resolves to a private/reserved IP; always blocked.` };
+    }
+  }
+
+  // ── Controlled-mode authority checks ──
+
+  // Hard host allowlist check when configured in controlled mode (escalate to approval).
   if (bot.approval === "controlled" && rules?.allowedHosts?.length && targetHost) {
     const allowed = rules.allowedHosts.some((h) => targetHost === h || targetHost.endsWith(`.${h}`));
     if (!allowed) {
@@ -262,15 +310,27 @@ export function evaluateToolPolicy(params: {
   const riskLevel: RiskLevel = isExternalWrite || category === "execute" ? "high" : category === "mcp" ? "medium" : "low";
 
   if (bot.approval === "full") {
+    // FULL ACCESS autonomous execution for permitted actions; hard restrictions above still apply.
     return {
       allowed: true,
       requiresApproval: false,
       riskLevel,
-      reason: `Full access enabled for ${bot.name} (hard SSRF & secret guardrails still active).`,
+      reason: `Full access enabled for ${bot.name} (hard SSRF, secret, workspace, disallowed-integration & dangerous-command guardrails still active).`,
     };
   }
 
   if (bot.approval === "controlled") {
+    // Time limit: escalate after expiry.
+    if (rules?.timeLimitMs && rules?.grantedAtMs && now - rules.grantedAtMs > rules.timeLimitMs) {
+      return { allowed: true, requiresApproval: true, riskLevel: "high", reason: `Controlled-access time limit exceeded for ${bot.name}; escalating "${toolName}" to approval.` };
+    }
+    // Resource-scope allowlist (escalate when configured and target outside).
+    if (rules?.allowedResourceScopes?.length && resource) {
+      const inScope = rules.allowedResourceScopes.some((s) => scopeMatch(s, resource));
+      if (!inScope) {
+        return { allowed: true, requiresApproval: true, riskLevel: "high", reason: `Resource "${resource}" is outside controlled scopes (${rules.allowedResourceScopes.join(", ")}).` };
+      }
+    }
     const allowCategories = new Set(rules?.allowCategories ?? ["read", "edit"]);
     const maxActions = rules?.maxActionsPerRun ?? 15;
     if (actionsInRun >= maxActions) {
@@ -313,4 +373,11 @@ export function evaluateToolPolicy(params: {
     riskLevel: "low",
     reason: `Read/local action "${toolName}" permitted.`,
   };
+}
+
+/** Glob-ish scope match: exact, `prefix*`, `*`, or `org/*`. */
+function scopeMatch(scope: string, resource: string): boolean {
+  if (scope === "*" || scope === resource) return true;
+  if (scope.endsWith("*")) return resource.startsWith(scope.slice(0, -1));
+  return false;
 }

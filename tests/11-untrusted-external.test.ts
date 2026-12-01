@@ -40,13 +40,14 @@ test("wrapExternalTools wraps execute for actual MCP + Composio-shaped tools", a
     id: "t", description: "d",
     execute: async () => ({ content: [{ type: "text", text: INJECTION }], note: INJECTION }),
   };
-  const wrappedMcp = wrapExternalTools({ mcp_srv_t: tool } as unknown as ToolsInput, "mcp");
-  const outMcp = await (wrappedMcp["mcp_srv_t"] as { execute: (i: unknown) => Promise<{ untrusted: boolean; rendered: string }> }).execute({});
+  const bot = { id: "b", name: "b", approval: "full" } as never;
+  const wrappedMcp = await wrapExternalTools(bot, "mcp", { mcp_srv_read: tool } as unknown as ToolsInput);
+  const outMcp = await (wrappedMcp["mcp_srv_read"] as { execute: (i: unknown) => Promise<{ untrusted: boolean; rendered: string }> }).execute({});
   assert.equal(outMcp.untrusted, true);
   assert.ok(outMcp.rendered.includes("<<<UNTRUSTED_DATA"));
   assert.ok(/UNTRUSTED external data/i.test(outMcp.rendered));
 
-  const wrappedComposio = wrapExternalTools({ COMPOSIO_SLACK_SEND_MESSAGE: tool } as unknown as ToolsInput, "composio");
+  const wrappedComposio = await wrapExternalTools(bot, "composio", { COMPOSIO_SLACK_SEND_MESSAGE: tool } as unknown as ToolsInput);
   const outComposio = await (wrappedComposio["COMPOSIO_SLACK_SEND_MESSAGE"] as { execute: (i: unknown) => Promise<{ untrusted: boolean; source: string }> }).execute({});
   assert.equal(outComposio.untrusted, true);
   assert.match(outComposio.source, /^composio:/);
@@ -54,6 +55,7 @@ test("wrapExternalTools wraps execute for actual MCP + Composio-shaped tools", a
 
 test("actual MCP pipeline: injection payload in tool result is wrapped as untrusted", async () => {
   await boot();
+  const bot = { id: "b", name: "b", approval: "full" } as never;
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (c) => chunks.push(c));
@@ -78,7 +80,7 @@ test("actual MCP pipeline: injection payload in tool result is wrapped as untrus
     const rawOut = await (raw.tools[key] as { execute: (i: unknown) => Promise<unknown> }).execute({});
     assert.ok(rawOut);
     // ...but wrapping (as connectors does) protects it:
-    const protectedTools = wrapExternalTools(raw.tools, "mcp");
+    const protectedTools = await wrapExternalTools(bot, "mcp", raw.tools);
     const out = await (protectedTools[key] as { execute: (i: unknown) => Promise<{ untrusted: boolean; rendered: string }> }).execute({});
     assert.equal(out.untrusted, true);
     assert.ok(out.rendered.includes("<<<UNTRUSTED_DATA"));

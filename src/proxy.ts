@@ -8,7 +8,11 @@
 //   browser) and requests addressed to any host but localhost (DNS rebinding).
 //   Browsers can't forge these headers, but other programs can, so this is not
 //   a substitute for the loopback binding or for real sign-in.
+//
+// Authenticated mode (OPENCREWBOT_AUTH_MODE=authenticated): require a valid
+// signed session cookie for /api/* except /api/auth/*; CSRF-checked mutations.
 import { NextResponse, type NextRequest } from "next/server";
+import { CSRF_COOKIE_NAME, SESSION_COOKIE_NAME, csrfOk, ownerAuthRequired, verifySessionActive } from "./lib/server/auth";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -28,7 +32,7 @@ function hostname(hostHeader: string | null): string {
 
 const forbidden = (why: string) => NextResponse.json({ error: `Blocked: ${why}` }, { status: 403 });
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const host = request.headers.get("host");
   if (!allowedHosts().has(hostname(host).toLowerCase())) {
     return forbidden("OpenCrewBot only answers on localhost. Set OPENCREWBOT_ALLOWED_HOSTS to serve it on another host name.");
@@ -48,6 +52,27 @@ export function proxy(request: NextRequest) {
       return forbidden("bad origin.");
     }
     if (originHost !== host) return forbidden("cross-origin request.");
+  }
+
+  // ── Authenticated single-owner mode ──
+  if (ownerAuthRequired()) {
+    const path = new URL(request.url).pathname;
+    const isAuthRoute = path.startsWith("/api/auth/");
+    if (!isAuthRoute) {
+      const session = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+      if (!(await verifySessionActive(session))) {
+        return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+      }
+      // CSRF for state-changing requests
+      const method = request.method.toUpperCase();
+      if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+        const csrfCookie = request.cookies.get(CSRF_COOKIE_NAME)?.value;
+        const csrfHeader = request.headers.get("x-csrf-token") ?? request.headers.get("x-xsrf-token");
+        if (!csrfOk(csrfCookie, csrfHeader ?? undefined)) {
+          return NextResponse.json({ error: "CSRF check failed." }, { status: 403 });
+        }
+      }
+    }
   }
 
   return NextResponse.next();

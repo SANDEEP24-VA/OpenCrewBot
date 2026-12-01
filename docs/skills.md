@@ -1,6 +1,6 @@
 # Reusable Skills Registry
 
-Implemented in [src/lib/server/skills.ts](file:///c:/Users/Sandeep/OneDrive/Documents/EDXSO/OpenCrewBot/src/lib/server/skills.ts) and exposed via `/api/skills`.
+Implemented in [src/lib/server/skills.ts](src/lib/server/skills.ts) and exposed via `/api/skills`.
 
 ## Registered Skills (8 Manifests)
 

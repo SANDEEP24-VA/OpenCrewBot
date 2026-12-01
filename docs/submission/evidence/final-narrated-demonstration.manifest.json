@@ -1,0 +1,11 @@
+{
+  "artifact": "final-narrated-demonstration",
+  "file": "docs/submission/evidence/final-narrated-demonstration.webm",
+  "realFootage": true,
+  "narrationStatus": "UNNARRATED_VISUAL_CAPTURE — NOT claiming a synchronized human/synthetic narrated walkthrough. No reliable local TTS; no microphone. Final human narration + audio sync = USER ACTION.",
+  "honest": "real application footage; not fabricated; no overlays; no secrets; not a claim of narrated completion. The path name is provided per requirement; content is un-narrated.",
+  "narrationScript": "docs/submission/FINAL_VIDEO_SCRIPT.md (~8-min)",
+  "sourceUnnarrated": "docs/submission/evidence/demo-recording-final.webm",
+  "remainingHumanStep": "record narration from FINAL_VIDEO_SCRIPT.md; synchronize to this footage; verify 5-10 min duration/audio; no secrets on screen",
+  "noClaim": "not marking synchronized narrated completion that was not performed"
+}

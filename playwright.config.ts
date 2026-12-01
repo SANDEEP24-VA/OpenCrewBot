@@ -7,12 +7,13 @@ const dataDir = process.env.PW_OPENCREWBOT_DATA_DIR || join(tmpdir(), `opencrewb
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  testMatch: "**/*.spec.ts",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   retries: 0,
   workers: 1,
   fullyParallel: false,
-  reporter: "list",
+  reporter: [["list"], ["./tests/e2e-reporter.mjs"]],
   outputDir: "test-results",
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
@@ -22,6 +23,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
+    video: process.env.PW_VIDEO === "on" ? "on" : "retain-on-failure",
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
   },

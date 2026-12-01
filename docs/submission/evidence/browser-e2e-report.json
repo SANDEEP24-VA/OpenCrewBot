@@ -1,0 +1,699 @@
+{
+  "artifact": "browser-e2e-report",
+  "generatedAt": "2026-12-01T13:33:39.666Z",
+  "startedAt": "2026-12-01T13:33:19.127Z",
+  "applicationVersion": "2.0.0",
+  "browser": "chromium (real Chrome channel)",
+  "scenarios": [
+    {
+      "scenario": "T1: application startup renders and bootstrap API returns 9 agents + 4 rooms",
+      "titlePath": [
+        "",
+        "",
+        "app.spec.ts",
+        "T1: application startup renders and bootstrap API returns 9 agents + 4 rooms"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 1152,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "T3: collaboration rooms visible; Operations Console opens",
+      "titlePath": [
+        "",
+        "",
+        "app.spec.ts",
+        "T3: collaboration rooms visible; Operations Console opens"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 469,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "T11: responsive narrow viewport has no horizontal body overflow",
+      "titlePath": [
+        "",
+        "",
+        "app.spec.ts",
+        "T11: responsive narrow viewport has no horizontal body overflow"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 1119,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "demo video capture: actual app startup + operations console + demos + integrations",
+      "titlePath": [
+        "",
+        "",
+        "demo-video.spec.ts",
+        "demo video capture: actual app startup + operations console + demos + integrations"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 8120,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "loads + bootstrap data + no critical console errors",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Application & navigation",
+        "loads + bootstrap data + no critical console errors"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 320,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "sidebar navigation + Operations Console opens",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Application & navigation",
+        "sidebar navigation + Operations Console opens"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 426,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "responsive layout: narrow viewport no horizontal overflow",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Application & navigation",
+        "responsive layout: narrow viewport no horizontal overflow"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 817,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "all nine agents displayed",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Agents",
+        "all nine agents displayed"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 185,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "agent details load",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Agents",
+        "agent details load"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 178,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "four collaboration rooms displayed",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Collaboration",
+        "four collaboration rooms displayed"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 192,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "create approval request; inspect exact action preview; reject; zero side effects; audit history",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Approval centre",
+        "create approval request; inspect exact action preview; reject; zero side effects; audit history"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 15,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "policy applies to native + MCP + Composio (backend)",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Controlled Access",
+        "policy applies to native + MCP + Composio (backend)"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 15,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "memory endpoints reachable + per-agent isolation",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Memory",
+        "memory endpoints reachable + per-agent isolation"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 20,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "eight skills",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Skills & tools",
+        "eight skills"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 10,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "GitHub + MCP health; honest unconfigured states",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Integrations",
+        "GitHub + MCP health; honest unconfigured states"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 9,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "schedules endpoint reachable",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Schedules",
+        "schedules endpoint reachable"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 7,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "spreadsheet sample analysis returns real calculations",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Analytics",
+        "spreadsheet sample analysis returns real calculations"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 19,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "rejects malformed data (no analysis fabricated)",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Analytics",
+        "rejects malformed data (no analysis fabricated)"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 21,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "arbitrary server file paths are not readable",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Analytics",
+        "arbitrary server file paths are not readable"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 9,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "seven business demonstrations listed",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Business demonstrations",
+        "seven business demonstrations listed"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 10,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "cancel + workflow endpoints reachable; no duplicate completed tasks",
+      "titlePath": [
+        "",
+        "",
+        "deterministic.spec.ts",
+        "Recovery",
+        "cancel + workflow endpoints reachable; no duplicate completed tasks"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 8,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "workflows list reachable; no duplicate completed tasks after restart-shaped reads",
+      "titlePath": [
+        "",
+        "",
+        "recovery.spec.ts",
+        "workflows list reachable; no duplicate completed tasks after restart-shaped reads"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 12,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "demo workflow can be re-read without duplicating side effects",
+      "titlePath": [
+        "",
+        "",
+        "recovery.spec.ts",
+        "demo workflow can be re-read without duplicating side effects"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 858,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "memory restart-shaped re-read returns persisted state",
+      "titlePath": [
+        "",
+        "",
+        "recovery.spec.ts",
+        "memory restart-shaped re-read returns persisted state"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 19,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "forbidden server file path cannot be read",
+      "titlePath": [
+        "",
+        "",
+        "security.spec.ts",
+        "forbidden server file path cannot be read"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 8,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "path traversal cannot escape workspace",
+      "titlePath": [
+        "",
+        "",
+        "security.spec.ts",
+        "path traversal cannot escape workspace"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 8,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "approval rejection yields zero side effects (demo-7 human rejection)",
+      "titlePath": [
+        "",
+        "",
+        "security.spec.ts",
+        "approval rejection yields zero side effects (demo-7 human rejection)"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 14,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "approval audit history endpoint exposes no secrets",
+      "titlePath": [
+        "",
+        "",
+        "security.spec.ts",
+        "approval audit history endpoint exposes no secrets"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 9,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "scenario": "no horizontal overflow / no fake live badge",
+      "titlePath": [
+        "",
+        "",
+        "security.spec.ts",
+        "no horizontal overflow / no fake live badge"
+      ],
+      "browser": "chromium",
+      "applicationVersion": "2.0.0",
+      "executionTimeMs": 279,
+      "result": "passed",
+      "tracePath": null,
+      "screenshotPath": null,
+      "videoPath": null,
+      "error": null,
+      "retries": 0,
+      "environment": {
+        "platform": "win32",
+        "node": "v24.19.0",
+        "baseURL": "http://127.0.0.1:3100"
+      }
+    }
+  ],
+  "totals": {
+    "total": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0
+  }
+}

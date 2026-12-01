@@ -18,10 +18,26 @@ export interface BotTools {
 export interface ControlledAccessRules {
   /** Tool categories automatically permitted in controlled mode (e.g., ["read", "edit"]). */
   allowCategories: string[];
-  /** Optional allowlist of hosts for HTTP/MCP calls. */
+  /** Optional allowlist of hosts for HTTP/MCP calls (checked against resolved destination). */
   allowedHosts?: string[];
   /** Max sensitive/external calls per run before escalating to ask. */
   maxActionsPerRun?: number;
+  /** Optional allowlist of integrations (e.g. ["github","mcp:<id>","composio:<app>"]). Others are HARD-DENIED. */
+  allowedIntegrations?: string[];
+  /** Optional allowlist of resource scopes (e.g. ["owner/repo","org/*","memory:self"]). Others escalate/deny. */
+  allowedResourceScopes?: string[];
+  /** Optional allowlist of tool names. Others are HARD-DENIED when set. */
+  allowedTools?: string[];
+  /** Optional hard-deny list of tool names. */
+  prohibitedTools?: string[];
+  /** Optional hard-deny list of action categories. */
+  prohibitedCategories?: string[];
+  /** Time limit for controlled access in ms from grant; after expiry escalate. */
+  timeLimitMs?: number;
+  /** Wall-clock epoch ms when controlled access was granted (for timeLimitMs). */
+  grantedAtMs?: number;
+  /** Optional total budget (actions) across the whole controlled grant. */
+  totalBudget?: number;
 }
 
 export interface Bot {
@@ -439,7 +455,7 @@ export interface IntegrationHealth {
   kind: "github" | "mcp" | "web_intel" | "tavily" | "browserbase" | "composio" | "jev";
   configured: boolean;
   liveVerified: boolean;
-  mode: "live" | "public_live" | "unconfigured" | "error";
+  mode: "LIVE_VERIFIED" | "PUBLIC_LIVE" | "CONFIGURED_NOT_VERIFIED" | "UNCONFIGURED" | "ERROR" | "MOCKED" | "live" | "public_live" | "unconfigured" | "error";
   details: string;
   lastCheckedAt?: string;
 }

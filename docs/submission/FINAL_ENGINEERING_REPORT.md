@@ -1,5 +1,45 @@
 # OpenCrewBot 2.0 — Final Engineering Report
 
+## 0. CURRENT STATE (post FINAL ELITE ENGINEERING UPGRADE; supersedes numbers below)
+**Branch** `feat/opencrewbot-2.0`; uncommitted work preserved; **no commits/push**. Next.js 16.4.6, Node 24, pnpm 11.21.0, React 19, TS strict. **Verdict: CONDITIONALLY SUBMISSION READY.**
+
+Measured (reproducible `pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm audit && pnpm audit --prod`):
+- **74 unit/integration tests: 73 pass + 1 environment-skipped (symlink); 0 fail.**
+- **29 Playwright E2E passed** (real Chrome, isolated test DB); `docs/submission/evidence/browser-e2e-report.json`.
+- **Production build passes.** `tsc` + `eslint` pass. **CI** 4-track (offline / E2E / security+dep / opt-in live).
+- **`pnpm audit` = 0 critical/0 high/0 moderate/0 low; `pnpm audit --prod` = 0/0/0/0/0.** Baseline 17 -> 0. See `docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md` + `docs/submission/evidence/dependency-security.json`. Honest: not "always zero"; no silent suppression; `@mastra/agent-browser`->0.7.0 removed `extract-zip`; `@hono/node-server`->2.1.6; `undici`->7.30.1; `@modelcontextprotocol/node`->2.1.2.
+- **Centralized Controlled Access gateway** (`tool-gateway.ts`); native+MCP+Composio+GitHub+browser+code-exec+external-write; persistent concurrency-safe budgets; canonical approval binding; hard restrictions in full mode; documented Mastra browser limitation. Evidence `approval-enforcement.json`.
+- **Effectively-once** (not universal exactly-once) `effectively-once.ts` + migration v7; OUTCOME_UNKNOWN + reconciliation; outbox; recovery; cancellation. Evidence `execution-reliability.json`. Still **at-least-once base**.
+- **Secure single-owner authenticated mode** `auth.ts`/`auth-store.ts` + `proxy.ts`; scrypt; no default password; HttpOnly/SameSite/Secure; CSRF; persisted rate-limit; session expiry + revocation; safe logout; localhost retained; **multi-user NOT implemented (honest future work)**. Evidence `authentication.json`. Migration v9.
+- **3 qualifying live integrations verified:** GitHub REST, DeepWiki MCP, Context7 MCP (not Ollama/generic fetch; no destructive writes). `tests/live` opt-in `pnpm test:live`. Evidence `live-integrations.json` + `live/*`.
+- **Seven MeetUniversity demos all `passed`** with rich evidence `seven-demos.json`.
+- **Actual un-narrated screen recording** `docs/submission/evidence/demo-recording.webm` + `FINAL_VIDEO_SCRIPT.md` 7-9min; **not** claiming complete narrated submission video.
+- **Migrations v1-v9 tested.** `docs/implementation/MASTER_EXECUTION_LOG.md`. Machine-readable evidence folder.
+
+---
+## (Historical detail below - superseded where numbers differ)
+
+
+## 0. CURRENT STATE (post FINAL ELITE ENGINEERING UPGRADE; supersedes numbers below)
+**Branch** `feat/opencrewbot-2.0`; uncommitted work preserved; **no commits/push**. Next.js 16.4.6, Node 24, pnpm 11.21.0, React 19, TS strict. **Verdict: CONDITIONALLY SUBMISSION READY.**
+
+Measured (reproducible `pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm audit && pnpm audit --prod`):
+- **74 unit/integration tests: 73 pass + 1 environment-skipped (symlink); 0 fail.**
+- **29 Playwright E2E passed** (real Chrome, isolated test DB); `docs/submission/evidence/browser-e2e-report.json`.
+- **Production build passes.** `tsc` + `eslint` pass. **CI** 4-track (offline / E2E / security+dep / opt-in live).
+- **`pnpm audit` = 0 critical/0 high/0 moderate/0 low; `pnpm audit --prod` = 0/0/0/0/0.** Baseline 17 -> 0. See `docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md` + `docs/submission/evidence/dependency-security.json`. Honest: not "always zero"; no silent suppression; `@mastra/agent-browser`->0.7.0 removed `extract-zip`; `@hono/node-server`->2.1.6; `undici`->7.30.1; `@modelcontextprotocol/node`->2.1.2.
+- **Centralized Controlled Access gateway** (`tool-gateway.ts`); native+MCP+Composio+GitHub+browser+code-exec+external-write; persistent concurrency-safe budgets; canonical approval binding; hard restrictions in full mode; documented Mastra browser limitation. Evidence `approval-enforcement.json`.
+- **Effectively-once** (not universal exactly-once) `effectively-once.ts` + migration v7; OUTCOME_UNKNOWN + reconciliation; outbox; recovery; cancellation. Evidence `execution-reliability.json`. Still **at-least-once base**.
+- **Secure single-owner authenticated mode** `auth.ts`/`auth-store.ts` + `proxy.ts`; scrypt; no default password; HttpOnly/SameSite/Secure; CSRF; persisted rate-limit; session expiry + revocation; safe logout; localhost retained; **multi-user NOT implemented (honest future work)**. Evidence `authentication.json`. Migration v9.
+- **3 qualifying live integrations verified:** GitHub REST, DeepWiki MCP, Context7 MCP (not Ollama/generic fetch; no destructive writes). `tests/live` opt-in `pnpm test:live`. Evidence `live-integrations.json` + `live/*`.
+- **Seven MeetUniversity demos all `passed`** with rich evidence `seven-demos.json`.
+- **Actual un-narrated screen recording** `docs/submission/evidence/demo-recording.webm` + `FINAL_VIDEO_SCRIPT.md` 7-9min; **not** claiming complete narrated submission video.
+- **Migrations v1-v9 tested.** `docs/implementation/MASTER_EXECUTION_LOG.md`. Machine-readable evidence folder.
+
+---
+## (Historical detail below - superseded where numbers differ)
+
+
 **Assignment:** EDXSO AI Engineer Internship — Assignment 3. **Branch** `feat/opencrewbot-2.0`, **HEAD** `0f676a5`, **no commit / no push**. **Next.js 16.4.6**, Node 24, pnpm 11.21.0, React 19, TS strict. **Verdict: CONDITIONALLY SUBMISSION READY.**
 
 ## 1. Executive summary
@@ -15,7 +55,7 @@ Approval argument fingerprint binding; workspace path traversal fix; controlled 
 **New:** `src/lib/server/action-binding.ts`; `SECURITY.md`; `docs/SUBMISSION.md`; `docs/submission/`(evidence+reports+`FINAL_ENGINEERING_REPORT.md`); `playwright.config.ts`; `tests/e2e/app.spec.ts`; `.github/workflows/ci.yml`; `pnpm-workspace.yaml` overrides; tests 08-12. **Modified code:** `approvals.ts`,`security.ts`,`execution-engine.ts`,`github.ts`,`web-intel.ts`,`tools.ts`,`runtime.ts`,`connectors.ts`,`providers.ts`,`collaboration.ts`,`db.ts`,`migrations.ts`,`types.ts`,`skills.ts`,`package.json`,`pnpm-lock.yaml`,`.gitignore`,`pnpm-workspace.yaml`. **Preserved original:** `src/app/api/integrations/health/route.ts`,`src/app/api/memory/route.ts`,`package.json`,`pnpm-lock.yaml`. **Docs:** security/task/architecture/limitations/testing/live/skills/log + others. **Full `git status` recorded in MASTER_EXECUTION_LOG.**
 
 ## 5. Database migrations
-v1-v4 existing; **v5 `approval_action_fingerprint`** `approvals.action_fingerprint TEXT`; **v6 `operation_idempotency`**. `CURRENT_SCHEMA_VERSION=6`. `docs/submission/evidence`. Migration test passes.
+v1-v9; **v5 `approval_action_fingerprint`** `approvals.action_fingerprint TEXT`; **v6 `operation_idempotency`**. `CURRENT_SCHEMA_VERSION=6`. `docs/submission/evidence`. Migration test passes.
 
 ## 6. Security improvements
 See `docs/security-and-approvals.md`, `SECURITY.md`. Canonical+SHA-256; no creds; atomic; expiry; rejected/expired/cancelled/mismatch/replay/concurrent zero side effects; `approval_audit`; controlled; `enforceToolPolicy`; `CODE_MODE execute`; `<<<UNTRUSTED_DATA>>>`; SSRF; workspace; `proxy`; secret redaction; localhost.

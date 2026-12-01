@@ -1,0 +1,12 @@
+{
+  "artifact": "git-checkpoint",
+  "head": "cdfb803b2556f59790924c6547d1acafe19a72e6",
+  "branch": "feat/opencrewbot-2.0",
+  "status": "existing committed + reviewed uncommitted preserved; NOT reset/clean/stash; NOT pushed; NOT auto-committed",
+  "diffCheck": "git diff --check clean",
+  "secretsScan": "no secret values; no .env committed; test fixture only",
+  "packageLockfile": "package.json + pnpm-lock.yaml + pnpm-workspace.yaml consistent; frozen-lockfile rehearsal passed",
+  "artifactSizes": "evidence <1MB each; no indiscriminate traces; no generated temp",
+  "commitPlan": "docs/submission/COMMIT_PLAN.md",
+  "honest": "system constraint: no automatic final commit; no push"
+}

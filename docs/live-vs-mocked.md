@@ -18,8 +18,8 @@ OpenCrewBot 2.0 strictly distinguishes genuinely live integrations from local ex
 | **Jev Room Router (`TYPESAFE_API_KEY`)** | **Unverified Live (Fallback Verified)** | Key unset; Auto rooms deterministically fall back to room lead (`Atlas`). |
 
 ## Hardening addendum
-- **Next.js `16.4.6`** (patched; no `next` advisory); `pnpm audit --prod` transitive unresolved (see `docs/testing-and-evidence.md`).
+- **Next.js `16.4.6`** (patched); `pnpm audit` + `--prod` = 0/0/0/0/0 (see `docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md`).
 - **Approvals:** `executeWithApprovalGate` + `claimApprovedExecution` + `action_fingerprint` SHA-256 + `approvals.action_fingerprint` (migration v5); `docs/security-and-approvals.md`.
 - **MCP/Composio outputs:** external results `<<<UNTRUSTED_DATA>>>` (`wrapExternalToolResult`, `src/lib/server/connectors.ts`).
-- **At-least-once, not exactly-once;** `operation_idempotency` v6 + `runOperationOnce`; cancellation-safe.
-- **`controlled`:** not blanket-`ask`; `enforceToolPolicy`; see `docs/security-and-approvals.md`.
+- **At-least-once base + effectively-once for supported side effects; NOT universal exactly-once;** `operation_idempotency` v6+v7 + `effectively-once.ts` + `runOperationOnce`; OUTCOME_UNKNOWN + reconciliation; cancellation-safe.
+- **Centralized Controlled Access gateway** `tool-gateway.ts`; not blanket-`ask`; persisted budgets; hard restrictions; see `docs/security-and-approvals.md`.

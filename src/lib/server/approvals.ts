@@ -352,9 +352,18 @@ export async function enforceToolPolicy<T>(
     conversationId?: ConversationId;
     runId?: string;
     taskId?: string;
+    /** Cancellation: reject before execution if aborted. */
+    signal?: AbortSignal;
+    /** Stable idempotency identity for the side effect. */
+    operationKey?: string;
+    /** Skip persistent action-budget claim. */
+    skipBudget?: boolean;
   },
   sideEffect: () => Promise<T>,
 ): Promise<{ result: T; decision: PolicyDecision }> {
+  // Cancellation BEFORE any authorization/execution.
+  if (params.signal?.aborted) throw new InputError(`Tool "${params.toolName}" cancelled before execution.`);
+
   const decision = evaluateToolPolicy({
     bot: params.bot,
     toolName: params.toolName,
@@ -362,8 +371,37 @@ export async function enforceToolPolicy<T>(
     targetHost: params.targetHost,
     actionsInRun: params.actionsInRun,
     isExternalWrite: params.isExternalWrite,
+    integration: params.integration,
+    resource: params.resource,
   });
   if (!decision.allowed) throw new InputError(`Tool "${params.toolName}" blocked: ${decision.reason}`);
+
+  // Concurrency-safe, persisted action budget (controlled mode, per run). Escalation, not silent allow.
+  const budgetScope = params.runId ? `run:${params.runId}` : `bot:${params.bot.id}`;
+  const maxActions = params.bot.approval === "controlled" ? (params.bot.controlledRules?.maxActionsPerRun ?? 15) : Number.MAX_SAFE_INTEGER;
+  const needsBudget = !params.skipBudget && params.bot.approval === "controlled" && params.runId !== undefined;
+  if (needsBudget) {
+    const { claimActionBudget } = await import("./action-budget");
+    const claim = await claimActionBudget(budgetScope, maxActions);
+    if (!claim.granted && !params.approvalId) {
+      // Budget exhausted -> escalate to explicit approval rather than silently allowing.
+      const apr = await createApprovalRequest({
+        sourceType: params.sourceType ?? "tool_call",
+        conversationId: params.conversationId,
+        runId: params.runId,
+        taskId: params.taskId,
+        botId: params.bot.id,
+        toolName: params.toolName,
+        category: params.category,
+        actionPreview: `${params.actionPreview ?? params.toolName} [budget escalation ${claim.used}/${claim.maxActions}]`,
+        argumentsObj: params.argumentsObj ?? {},
+        riskLevel: "high",
+        integration: params.integration,
+        resource: params.resource,
+      });
+      throw new ApprovalRequiredError(apr);
+    }
+  }
 
   if (decision.requiresApproval) {
     const result = await executeWithApprovalGate(

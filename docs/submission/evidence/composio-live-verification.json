@@ -1,0 +1,10 @@
+{
+  "artifact": "composio-live-verification",
+  "status": "UNCONFIGURED",
+  "liveVerified": false,
+  "reason": "COMPOSIO_API_KEY not set in this environment; not asking for chat secret; not inventing provider-side per-action verification.",
+  "offlinePerInnerEnforcementVerified": true,
+  "note": "Composio meta-tool per-inner-action authorization implemented + tested with synthetic wrapped tool (tests/14). Cannot prove provider-side per-action without a live authenticated test connection.",
+  "secureConfiguration": ["set COMPOSIO_API_KEY in local .env (not chat; not tracked); per-app OAuth in Connections; restart; verify read-only isolated; safe test resource for approved write only; never auto destructive"],
+  "neverClaimLiveWithoutActualExecution": true
+}

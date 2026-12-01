@@ -1,0 +1,56 @@
+{
+  "artifact": "recovery-demonstration",
+  "generatedAt": "2026-12-01T13:22:15.551Z",
+  "dataDirSanitized": "<isolated-tmp>",
+  "steps": [
+    {
+      "name": "after-simulated-interruption",
+      "at": "2026-12-01T13:22:15.555Z",
+      "opKey": "demo:recovery:1796131335551",
+      "sideEffects": 1,
+      "status": "OUTCOME_UNKNOWN"
+    },
+    {
+      "name": "restart-recoverStuckOperations",
+      "at": "2026-12-01T13:22:15.555Z",
+      "stuck": 0,
+      "unknown": 1,
+      "pendingOutbox": 0
+    },
+    {
+      "name": "no-duplicate-and-reconcile",
+      "at": "2026-12-01T13:22:15.557Z",
+      "dupAttempts": 0,
+      "sideEffects": 1,
+      "beforeStatus": "OUTCOME_UNKNOWN",
+      "afterStatus": "SUCCEEDED"
+    },
+    {
+      "name": "task-restart-recovery",
+      "at": "2026-12-01T13:22:15.580Z",
+      "recoveredRuns": 1,
+      "tasks": [
+        {
+          "key": "market_research",
+          "status": "READY"
+        },
+        {
+          "key": "competitor_intel",
+          "status": "READY"
+        },
+        {
+          "key": "consolidate_deliverable",
+          "status": "BLOCKED"
+        }
+      ],
+      "completedNotDuplicated": 0
+    },
+    {
+      "name": "cancellation",
+      "at": "2026-12-01T13:22:15.588Z",
+      "status": "CANCELLED"
+    }
+  ],
+  "auditRecordPersisted": true,
+  "honestGuarantee": "at-least-once base + effectively-once for supported; OUTCOME_UNKNOWN not blindly retried; reconciliation; NOT universal exactly-once"
+}

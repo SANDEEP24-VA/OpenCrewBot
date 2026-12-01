@@ -1,4 +1,4 @@
-# OpenCrewBot 2.0 — Submission Checklist
+# OpenCrewBot 2.0 â€” Submission Checklist
 
 **Verdict:** CONDITIONALLY SUBMISSION READY (see `docs/submission/FINAL_ENGINEERING_REPORT.md`). Honest: not every box fully verified; credentials not configured; residual dependency vulnerabilities; at-least-once; partial controlled MCP/Composio; partial browser E2E; no recorded video.
 
@@ -41,3 +41,16 @@
 ## Remaining blockers
 1. `pnpm audit --prod` **17 residual** (0 critical,9 high,8 moderate; `extract-zip` no patched release; `undici`; `@mastra/agent-browser`).
 2. partial `controlled` MCP/Composio. 3. partial Playwright (11 not all). 4. no recorded video/screenshots. 5. external credentials. 6. at-least-once not exactly-once; cancellation best-effort. 7. commit/push for user.
+
+
+## FINAL ELITE ENGINEERING UPGRADE (reconciled)
+- **Dependency security:** `pnpm audit` + `pnpm audit --prod` = **0/0/0/0/0** (was 17); `@mastra/agent-browser`->0.7.0 (removes `extract-zip`); `@hono/node-server`->2.1.6; `undici`->7.30.1; `@modelcontextprotocol/node`->2.1.2; targeted overrides; no silent suppression; CI `pnpm audit --audit-level=high`. `docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md`, `docs/submission/evidence/dependency-security.json`. **Not claiming always-zero.**
+- **Controlled Access:** centralized `tool-gateway.ts`; native+MCP+Composio+GitHub+browser+code-exec+external-write; persisted concurrency-safe budgets; canonical approval binding; hard restrictions in full; documented Mastra browser + Composio meta-tool limitation. **No applicable MCP/Composio route bypasses.** `docs/submission/evidence/approval-enforcement.json`.
+- **Browser E2E:** real Chrome; isolated DB; **29 passed**; organized; `docs/submission/evidence/browser-e2e-report.json`. CI e2e track.
+- **Live integrations:** GitHub REST + DeepWiki MCP + Context7 MCP verified; honest states; secure onboarding; no secrets; `pnpm test:live`. `docs/submission/evidence/live-integrations.json`.
+- **Effectively-once:** not universal exactly-once; OUTCOME_UNKNOWN + reconciliation; outbox; recovery; cancellation; provider idempotency where supported. `docs/submission/evidence/execution-reliability.json`.
+- **Auth:** secure single-owner authenticated mode; scrypt; no default password; HttpOnly/SameSite/Secure; CSRF; persisted rate-limit; session expiry + revocation; safe logout; localhost; **multi-user NOT implemented**. `docs/submission/evidence/authentication.json`.
+- **Demo:** real un-narrated `docs/submission/evidence/demo-recording.webm` + `docs/submission/FINAL_VIDEO_SCRIPT.md`; **not claiming complete narrated video.**
+- **Seven demos** all passed + rich evidence `docs/submission/evidence/seven-demos.json`.
+- **CI 4-track**; **migrations v1-v9**; **MIT + attribution**; **no secrets**; **no commits/push.**
+- **Verdict: CONDITIONALLY SUBMISSION READY.** `docs/submission/FINAL_ENGINEERING_SCORECARD.md`.

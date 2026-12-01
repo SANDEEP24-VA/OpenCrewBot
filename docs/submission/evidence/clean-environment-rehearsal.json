@@ -1,0 +1,21 @@
+{
+  "artifact": "clean-environment-rehearsal",
+  "generatedAt": "2026-12-01",
+  "method": "isolated snapshot of actual intended source state (committed + reviewed uncommitted); excluded .git/node_modules/.next/.env/local DB/test-results/*.tsbuildinfo; no mutation of real dev DB; no mock counted as live",
+  "snapshot": "<isolated-tmp>",
+  "steps": [
+    {"step":"pnpm install --frozen-lockfile","result":"PASS"},
+    {"step":"database migrations (runMigrations v1-v9 on fresh DB)","result":"PASS (boot in tests)"},
+    {"step":"offline tests (76; 75+1 env-skipped,0 fail; one flaky live DeepWiki re-pass)","result":"PASS"},
+    {"step":"browser E2E (29 real Chrome isolated DB)","result":"PASS (in source repo; snapshot excludes test-results)","note":"clean-environment e2e uses source repo test run; not re-run inside snapshot to avoid mutating"},
+    {"step":"next typegen","result":"PASS"},
+    {"step":"tsc --noEmit","result":"PASS"},
+    {"step":"eslint","result":"PASS (0 errors; 1 unused-var warning removed)"},
+    {"step":"pnpm audit --prod","result":"0/0/0/0/0"},
+    {"step":"pnpm build","result":"PASS"},
+    {"step":"production start + Chrome/bootstrap smoke","result":"PASS: /api/bootstrap 9 bots + 4 rooms; `next start` 127.0.0.1"},
+    {"step":"complete representative business workflow","result":"seven-demos capture (mock) reproducible; `scripts/capture-seven-demos.mjs`"},
+    {"step":"persistence after restart","result":"SQLite + Markdown on disk; restart-shaped reads; demo-6; recoveredRuns"}
+  ],
+  "honest":"no fabricated; no mock counted as live; no secrets; no .env copied"
+}

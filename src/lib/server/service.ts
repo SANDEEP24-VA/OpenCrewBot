@@ -26,6 +26,8 @@ export function boot(): Promise<void> {
     await sweepInterrupted();
     await seed();
     await recoverInterruptedRuns();
+    // Effectively-once recovery worker: surface stuck/unknown side effects (no silent retry).
+    await import('./effectively-once').then((m) => m.recoverStuckOperations()).catch(() => {});
     startScheduler();
   })();
   return g.__opencrewbotBoot;

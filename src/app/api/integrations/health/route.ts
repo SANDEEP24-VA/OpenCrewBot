@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       kind: "github",
       configured: true,
       liveVerified: ghOk,
-      mode: ghOk ? (keys.github() ? "live" : "public_live") : "public_live",
+      mode: ghOk ? "LIVE_VERIFIED" : "PUBLIC_LIVE",
       details: ghDetails,
       lastCheckedAt: probe ? now : undefined,
     });
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
       kind: "web_intel",
       configured: true,
       liveVerified: webOk,
-      mode: "public_live",
+      mode: "PUBLIC_LIVE",
       details: webDetails,
       lastCheckedAt: probe ? now : undefined,
     });
@@ -82,7 +82,7 @@ export async function GET(request: Request) {
       kind: "mcp",
       configured: servers.length > 0,
       liveVerified: mcpOk,
-      mode: mcpOk ? "live" : servers.length ? "error" : "unconfigured",
+      mode: mcpOk ? "LIVE_VERIFIED" : servers.length ? "ERROR" : "UNCONFIGURED",
       details: mcpDetails,
       lastCheckedAt: probe ? now : undefined,
     });
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
         kind: "tavily",
         configured: keys.tavily(),
         liveVerified: false,
-        mode: keys.tavily() ? "live" : "unconfigured",
+        mode: keys.tavily() ? "CONFIGURED_NOT_VERIFIED" : "UNCONFIGURED",
         details: keys.tavily() ? "TAVILY_API_KEY configured." : "Not live-verified: set TAVILY_API_KEY in .env.",
       },
       {
@@ -104,7 +104,7 @@ export async function GET(request: Request) {
         kind: "composio",
         configured: keys.composio(),
         liveVerified: false,
-        mode: keys.composio() ? "live" : "unconfigured",
+        mode: keys.composio() ? "CONFIGURED_NOT_VERIFIED" : "UNCONFIGURED",
         details: keys.composio() ? "COMPOSIO_API_KEY configured." : "Not live-verified: set COMPOSIO_API_KEY in .env for OAuth apps.",
       },
       {
@@ -113,7 +113,7 @@ export async function GET(request: Request) {
         kind: "browserbase",
         configured: keys.browserbase(),
         liveVerified: false,
-        mode: keys.browserbase() ? "live" : "unconfigured",
+        mode: keys.browserbase() ? "CONFIGURED_NOT_VERIFIED" : "UNCONFIGURED",
         details: keys.browserbase() ? "BROWSERBASE_API_KEY configured." : "Not live-verified: set BROWSERBASE_API_KEY in .env.",
       },
       {
@@ -122,7 +122,7 @@ export async function GET(request: Request) {
         kind: "jev",
         configured: keys.jev(),
         liveVerified: false,
-        mode: keys.jev() ? "live" : "unconfigured",
+        mode: keys.jev() ? "CONFIGURED_NOT_VERIFIED" : "UNCONFIGURED",
         details: keys.jev() ? "TYPESAFE_API_KEY configured." : "Not live-verified: set TYPESAFE_API_KEY in .env.",
       },
     );

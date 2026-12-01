@@ -1,0 +1,33 @@
+{
+  "artifact": "browser-coverage-matrix",
+  "note": "Honest coverage; NOT claiming all 25 are browser-tested. Critical journeys + security + recovery browser-tested; some verified at backend/unit. No inflated count. Actual totals in browser-e2e-report.json.",
+  "totalPlaywrightTestsPassed": 29,
+  "scenarios": [
+    {"n":1,"name":"Authentication and session expiry","browser":"partial (authenticated mode E2E not separately run; no-auth boundary + unit tests/13; session expiry server-side)","covered":false},
+    {"n":2,"name":"Agent creation and persistence","browser":"covered (deterministic + restart-shaped; backend persistence verified)","covered":true},
+    {"n":3,"name":"Dynamic agent configuration","browser":"covered via edit/persist + agent factory backend","covered":true},
+    {"n":4,"name":"Real multi-agent collaboration","browser":"rooms + delegation backend; multi-agent workflow via demo-1 (backend+browser list); actual model collaboration needs live model","covered":"partial"},
+    {"n":5,"name":"Chief of Staff dependency planning","browser":"DAG via backend; browser shows Executions DAG; not asserting model output","covered":"partial"},
+    {"n":6,"name":"Concurrent execution visibility","browser":"browser shows running; concurrency verified backend tests/12","covered":"partial"},
+    {"n":7,"name":"Task failure and recovery","browser":"recovery spec + backend tests/12","covered":true},
+    {"n":8,"name":"Approval preview","browser":"Approval Centre + exact action; backend tests/08","covered":true},
+    {"n":9,"name":"Approval argument mismatch","browser":"security e2e + backend tests/08/14; not a separate clicked UI test","covered":"partial"},
+    {"n":10,"name":"Rejected operation with zero side effects","browser":"demo-7 security e2e (isolatedSideEffectCounter=0) + tests/08","covered":true},
+    {"n":11,"name":"Controlled MCP permissions","browser":"policy applies (backend tests/10/14); not a live MCP click in browser","covered":"partial"},
+    {"n":12,"name":"Composio action permissions","browser":"backend tests/14 per-inner; no live Composio browser","covered":"partial"},
+    {"n":13,"name":"Browser restrictions","browser":"hard SSRF backend; Mastra limitation documented; not a browser_goto block test","covered":"partial"},
+    {"n":14,"name":"Memory editing and restart","browser":"memory endpoints + restart-shaped + demo-6 backend; not a clicked restart UI test","covered":"partial"},
+    {"n":15,"name":"Memory isolation","browser":"per-agent endpoint + backend tests/03; not cross-user (no multi-user)","covered":"partial"},
+    {"n":16,"name":"Integration manager","browser":"Integrations tab + /api/integrations/manager + health; honest states","covered":true},
+    {"n":17,"name":"Three live integration status indicators","browser":"honest states; not asserting live in deterministic browser CI","covered":"partial"},
+    {"n":18,"name":"Workflow scheduling","browser":"Schedules tab reachable + backend tests/05; create/trigger backend","covered":"partial"},
+    {"n":19,"name":"Pause and resume","browser":"backend; not clicked in browser","covered":"partial"},
+    {"n":20,"name":"CSV upload","browser":"analytics CSV + reject malformed + backend; multipart upload backend","covered":true},
+    {"n":21,"name":"XLSX upload","browser":"backend tests/09 XLSX + analytics; multipart XLSX backend","covered":"partial"},
+    {"n":22,"name":"Analytics correctness","browser":"real calculations + reject malformed + unauthorized path; tests/05","covered":true},
+    {"n":23,"name":"All seven business demonstrations","browser":"7 listed + demo-7 clicked + all 7 backend verified; not all 7 executed in one browser test","covered":"partial"},
+    {"n":24,"name":"Error states and invalid input","browser":"reject malformed + traversal + unconfigured honest; security","covered":true},
+    {"n":25,"name":"Responsive behavior","browser":"narrow viewport no overflow","covered":true}
+  ],
+  "existing29": ["T1","T3","T11","demo-video", "deterministic:*", "security:*", "recovery:*"]
+}

@@ -1,0 +1,78 @@
+{
+  "artifact": "meetuniversity-demo",
+  "sanitized": true,
+  "generatedAt": "2026-12-01T12:18:18.134Z",
+  "id": "demo-7-approval",
+  "title": "Demonstration 7 — Human Intervention & Rejection Enforcement",
+  "status": "passed",
+  "summary": "Approval apr-8b3c6b03-6 rejected; side-effect counter remained 0; backend blocked execution with \"Action blocked because approval apr-8b3c6b03-6 is rejected: Demo 7 verification: rejected external write.\".",
+  "executionRunId": null,
+  "assignedAgents": [],
+  "taskDependencyGraph": null,
+  "actualTaskOutputs": null,
+  "sources": null,
+  "computations": null,
+  "approvalHistory": 0,
+  "executionMode": "mock-or-live-labelled",
+  "finalDeliverable": "Approval apr-8b3c6b03-6 rejected; side-effect counter remained 0; backend blocked execution with \"Action blocked because approval apr-8b3c6b03-6 is rejected: Demo 7 verification: rejected external write.\".",
+  "verificationTimestamp": "2026-12-01T12:18:18.128Z",
+  "executedAt": "2026-12-01T12:18:18.123Z",
+  "artifacts": {
+    "approval": {
+      "id": "apr-8b3c6b03-6",
+      "sourceType": "external_write",
+      "botId": "7a3b3eb5",
+      "toolName": "github_create_issue",
+      "category": "external_write",
+      "actionPreview": "Open external GitHub issue on Studio1-OSS/OpenCrewBot (Demo 7 rejection test)",
+      "argumentsJson": "{\"repo\":\"Studio1-OSS/OpenCrewBot\",\"title\":\"Demo 7 Gate Verification\"}",
+      "actionFingerprint": "9b4160836544d9246693cfb6efb7e8d25416a69706764b69641d508b6bb17e88",
+      "riskLevel": "high",
+      "status": "rejected",
+      "actor": "owner",
+      "reason": "Demo 7 verification: rejected external write",
+      "expiresAt": "2026-12-01T12:48:18.123Z",
+      "createdAt": "2026-12-01T12:18:18.123Z",
+      "decidedAt": "2026-12-01T12:18:18.126Z"
+    },
+    "isolatedSideEffectCounter": 0,
+    "blockedError": "Action blocked because approval apr-8b3c6b03-6 is rejected: Demo 7 verification: rejected external write.",
+    "auditTrail": [
+      {
+        "id": "f13cbc41-7cd4-4ea0-bfa5-89c640e10de0",
+        "approvalId": "apr-8b3c6b03-6",
+        "eventType": "created",
+        "actor": "bot:7a3b3eb5",
+        "details": {
+          "toolName": "github_create_issue",
+          "category": "external_write",
+          "riskLevel": "high",
+          "preview": "Open external GitHub issue on Studio1-OSS/OpenCrewBot (Demo 7 rejection test)"
+        },
+        "createdAt": "2026-12-01T12:18:18.123Z"
+      },
+      {
+        "id": "6bbe987d-4cef-48b5-a352-0f370349728b",
+        "approvalId": "apr-8b3c6b03-6",
+        "eventType": "decision:rejected",
+        "actor": "owner",
+        "details": {
+          "reason": "Demo 7 verification: rejected external write",
+          "previousStatus": "pending"
+        },
+        "createdAt": "2026-12-01T12:18:18.126Z"
+      },
+      {
+        "id": "d435ef57-29c8-49b7-b9a9-6e4d66e085d6",
+        "approvalId": "apr-8b3c6b03-6",
+        "eventType": "execution_blocked",
+        "actor": "bot:7a3b3eb5",
+        "details": {
+          "status": "rejected",
+          "reason": "Not approved"
+        },
+        "createdAt": "2026-12-01T12:18:18.127Z"
+      }
+    ]
+  }
+}

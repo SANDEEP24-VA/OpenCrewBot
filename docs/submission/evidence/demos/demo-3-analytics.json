@@ -1,0 +1,258 @@
+{
+  "artifact": "meetuniversity-demo",
+  "sanitized": true,
+  "generatedAt": "2026-12-01T12:18:18.132Z",
+  "id": "demo-3-analytics",
+  "title": "Demonstration 3 — Business Analysis (CSV/XLSX)",
+  "status": "passed",
+  "summary": "Ingested 5 rows (CSV), computed 4 segments (10.39% overall conversion, $677,100 total revenue).",
+  "executionRunId": "run-10caa26e-1",
+  "assignedAgents": [],
+  "taskDependencyGraph": null,
+  "actualTaskOutputs": null,
+  "sources": null,
+  "computations": {
+    "filePath": "C:\\Users\\Sandeep\\AppData\\Local\\Temp\\opencrewbot-test-3HsVJT\\uploads\\meetuniversity_funnel_sample.csv",
+    "format": "csv",
+    "sheetName": "CSV",
+    "rowCount": 5,
+    "columnsUsed": {
+      "segment": "Segment",
+      "leads": "Leads",
+      "qualified": "Qualified",
+      "enrolled": "Enrolled",
+      "revenue": "Revenue"
+    },
+    "totals": {
+      "leads": 4080,
+      "qualified": 1728,
+      "enrolled": 424,
+      "revenue": 677100,
+      "leadToQualifiedPct": 42.35,
+      "qualifiedToEnrolledPct": 24.54,
+      "overallConversionPct": 10.39,
+      "avgRevenuePerEnrolled": 1596.93
+    },
+    "segments": [
+      {
+        "segment": "Class 11 Aspirations",
+        "rows": 2,
+        "leads": 1850,
+        "qualified": 810,
+        "enrolled": 201,
+        "leadToQualifiedPct": 43.78,
+        "qualifiedToEnrolledPct": 24.81,
+        "overallConversionPct": 10.86,
+        "revenue": 241200,
+        "avgOrderValue": 1200
+      },
+      {
+        "segment": "Class 12 Study Abroad",
+        "rows": 1,
+        "leads": 980,
+        "qualified": 441,
+        "enrolled": 110,
+        "leadToQualifiedPct": 45,
+        "qualifiedToEnrolledPct": 24.94,
+        "overallConversionPct": 11.22,
+        "revenue": 198000,
+        "avgOrderValue": 1800
+      },
+      {
+        "segment": "PG Masters Cohort",
+        "rows": 1,
+        "leads": 510,
+        "qualified": 255,
+        "enrolled": 76,
+        "leadToQualifiedPct": 50,
+        "qualifiedToEnrolledPct": 29.8,
+        "overallConversionPct": 14.9,
+        "revenue": 182400,
+        "avgOrderValue": 2400
+      },
+      {
+        "segment": "UG Direct Admit",
+        "rows": 1,
+        "leads": 740,
+        "qualified": 222,
+        "enrolled": 37,
+        "leadToQualifiedPct": 30,
+        "qualifiedToEnrolledPct": 16.67,
+        "overallConversionPct": 5,
+        "revenue": 55500,
+        "avgOrderValue": 1500
+      }
+    ],
+    "bottlenecks": [
+      "Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.",
+      "Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%."
+    ],
+    "revenueOpportunities": [
+      {
+        "segment": "UG Direct Admit",
+        "currentConversionPct": 5,
+        "targetConversionPct": 10.39,
+        "estimatedAdditionalEnrollments": 40,
+        "estimatedAdditionalRevenue": 60000,
+        "rationale": "Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment."
+      }
+    ],
+    "chartSeries": [
+      {
+        "label": "Class 11 Aspirations",
+        "leads": 1850,
+        "qualified": 810,
+        "enrolled": 201,
+        "revenue": 241200
+      },
+      {
+        "label": "Class 12 Study Abroad",
+        "leads": 980,
+        "qualified": 441,
+        "enrolled": 110,
+        "revenue": 198000
+      },
+      {
+        "label": "PG Masters Cohort",
+        "leads": 510,
+        "qualified": 255,
+        "enrolled": 76,
+        "revenue": 182400
+      },
+      {
+        "label": "UG Direct Admit",
+        "leads": 740,
+        "qualified": 222,
+        "enrolled": 37,
+        "revenue": 55500
+      }
+    ],
+    "markdownReport": "## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment."
+  },
+  "approvalHistory": null,
+  "executionMode": "mock-or-live-labelled",
+  "finalDeliverable": "## Executive Consolidation & Quality Verification — Atlas (Chief of Staff)\n\n**Skills Loaded:** Market Research, Financial Modelling, Code Review, Data Analysis\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n### Independent Peer Verification (Scout)\n**Scout (Market Research Analyst) â€” verification response**\n- **Objective addressed:** Independently verify completeness and flag unsupported claims for: Analyze the CSV/XLSX spreadsheet at C:\\Users\\Sandeep\\AppData\\Local\\Temp\\opencrewbot-test-3HsVJT\\uploads\\meetuniversity_funnel_sample.csv for sales conversion, funnel bottlenecks, segment performance, and revenue opportunities.\n- **Applied skills:** Market Research, Financial Modelling, Code Review, Data Analysis\n- **Assessment:** Reviewed the supplied context ([market_research]:\n## Primary Market & Domain Research — Scout (Market Research Analyst)\n\n**Skills Loaded:** Market Research, Financial Modelling, Code Review, Data Analysis\n\n### Live Web Capture: https://www.meetuniversity.com/\n- **HTTP Status:** 200 | **Coll).\n- **Recommendation / Output:** Proceed with verified inputs; flag any missing external evidence explicitly.\n\n### Consolidated Upstream Inputs\n#### Upstream [market_research]\n## Primary Market & Domain Research — Scout (Market Research Analyst)\n\n**Skills Loaded:** Market Research, Financial Modelling, Code Review, Data Analysis\n\n### Live Web Capture: https://www.meetuniversity.com/\n- **HTTP Status:** 200 | **Collected:** 2026-12-01T12:18:17.113Z\n- **Title:** Meet University\n- **Description:** At Meet University, we are passionate about making global education reachable for every aspiring student. We are committed to providing you with the most reliable information, insightful advice, and continuous support as you take the crucial steps toward achieving your academic and career dreams.\n- **Key Headings:** Shape Your Future with Us · Where Excellence Meets Innovation · Your Journey Starts Here · Shape Your Future with Us · Where Excellence Meets Innovation · Your Journey Starts Here · Turning Your Study Abroad Dreams into Reality · University Selection and Application Process\n- **Excerpt:** Meet University Home About Us Immigration Ivy Countries Study In UK Study In USA Study In Canada Study In Australia Study In Ireland Study In Germany Study In New Zealand Blog Contact Get Started Shape Your Future with Us Get Started Discover a world of opportunities at Meet University. Join a vibrant community of learners, innovators, and leaders dedicated to making a difference. Where Excellence Meets Innovation Get Started At Meet University, we empower students to explore, create, and excel. Experience cutting-edge education and research that transforms lives. Your Journey Starts Here Get Started Begin your path to success with Meet University. From world-class faculty to state-of-the-art facilities, we provide the tools to help you achieve your dreams. --> Shape Your Future with Us Get Started Discover a world of opportunities at Meet University. Join a vibrant community of learners\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n#### Upstream [financial_model]\n## Financial Impact & Unit Economics Model — Ledger (Financial Analyst)\n\n**Skills Loaded:** Financial Modelling, Market Research, Competitor Analysis, Code Review, Data Analysis\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n### Consolidated Upstream Inputs\n#### Upstream [data_analysis]\n## Quantitative Funnel & Spreadsheet Analysis — Prism (Data Analyst)\n\n**Skills Loaded:** Data Analysis, Market Research, Financial Modelling, Code Review\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n#### Upstream [repo_inspection]\n## GitHub Repository Inspection & Code Review — Forge (Software Engineer & Code Reviewer)\n\n**Skills Loaded:** Code Review, Market Research, Financial Modelling, Data Analysis\n\n### Live GitHub Inspection: Studio1-OSS/OpenCrewBot\n- **URL:** https://github.com/Studio1-OSS/OpenCrewBot | **Inspected:** 2026-12-01T12:18:12.271Z\n- **Language:** TypeScript | **Stars:** 21 | **Forks:** 29 | **Open Issues:** 1\n- **Default Branch:** main\n- **Files Sampled (82):** .env.example, .gitignore, AGENTS.md, LICENSE, README.md, docs/logo.svg, docs/screenshots/approval.png, docs/screenshots/hero.png, docs/screenshots/memory.png, docs/screenshots/room.png, eslint.config.mjs, next.config.ts, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, public/image.png, src/app/api/bootstrap/route.ts, src/app/api/bots/[id]/memory/route.ts, src/app/api/bots/[id]/route.ts, src/app/api/bots/route.ts\n- **Recent Open Issues:** #1 Add OpenLore-backed Team Memory and scoped agent connections\n\n- **package.json inspected** (85c3425)\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.",
+  "verificationTimestamp": "2026-12-01T12:18:17.405Z",
+  "executedAt": "2026-12-01T12:18:17.084Z",
+  "artifacts": {
+    "analysis": {
+      "filePath": "C:\\Users\\Sandeep\\AppData\\Local\\Temp\\opencrewbot-test-3HsVJT\\uploads\\meetuniversity_funnel_sample.csv",
+      "format": "csv",
+      "sheetName": "CSV",
+      "rowCount": 5,
+      "columnsUsed": {
+        "segment": "Segment",
+        "leads": "Leads",
+        "qualified": "Qualified",
+        "enrolled": "Enrolled",
+        "revenue": "Revenue"
+      },
+      "totals": {
+        "leads": 4080,
+        "qualified": 1728,
+        "enrolled": 424,
+        "revenue": 677100,
+        "leadToQualifiedPct": 42.35,
+        "qualifiedToEnrolledPct": 24.54,
+        "overallConversionPct": 10.39,
+        "avgRevenuePerEnrolled": 1596.93
+      },
+      "segments": [
+        {
+          "segment": "Class 11 Aspirations",
+          "rows": 2,
+          "leads": 1850,
+          "qualified": 810,
+          "enrolled": 201,
+          "leadToQualifiedPct": 43.78,
+          "qualifiedToEnrolledPct": 24.81,
+          "overallConversionPct": 10.86,
+          "revenue": 241200,
+          "avgOrderValue": 1200
+        },
+        {
+          "segment": "Class 12 Study Abroad",
+          "rows": 1,
+          "leads": 980,
+          "qualified": 441,
+          "enrolled": 110,
+          "leadToQualifiedPct": 45,
+          "qualifiedToEnrolledPct": 24.94,
+          "overallConversionPct": 11.22,
+          "revenue": 198000,
+          "avgOrderValue": 1800
+        },
+        {
+          "segment": "PG Masters Cohort",
+          "rows": 1,
+          "leads": 510,
+          "qualified": 255,
+          "enrolled": 76,
+          "leadToQualifiedPct": 50,
+          "qualifiedToEnrolledPct": 29.8,
+          "overallConversionPct": 14.9,
+          "revenue": 182400,
+          "avgOrderValue": 2400
+        },
+        {
+          "segment": "UG Direct Admit",
+          "rows": 1,
+          "leads": 740,
+          "qualified": 222,
+          "enrolled": 37,
+          "leadToQualifiedPct": 30,
+          "qualifiedToEnrolledPct": 16.67,
+          "overallConversionPct": 5,
+          "revenue": 55500,
+          "avgOrderValue": 1500
+        }
+      ],
+      "bottlenecks": [
+        "Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.",
+        "Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%."
+      ],
+      "revenueOpportunities": [
+        {
+          "segment": "UG Direct Admit",
+          "currentConversionPct": 5,
+          "targetConversionPct": 10.39,
+          "estimatedAdditionalEnrollments": 40,
+          "estimatedAdditionalRevenue": 60000,
+          "rationale": "Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment."
+        }
+      ],
+      "chartSeries": [
+        {
+          "label": "Class 11 Aspirations",
+          "leads": 1850,
+          "qualified": 810,
+          "enrolled": 201,
+          "revenue": 241200
+        },
+        {
+          "label": "Class 12 Study Abroad",
+          "leads": 980,
+          "qualified": 441,
+          "enrolled": 110,
+          "revenue": 198000
+        },
+        {
+          "label": "PG Masters Cohort",
+          "leads": 510,
+          "qualified": 255,
+          "enrolled": 76,
+          "revenue": 182400
+        },
+        {
+          "label": "UG Direct Admit",
+          "leads": 740,
+          "qualified": 222,
+          "enrolled": 37,
+          "revenue": 55500
+        }
+      ],
+      "markdownReport": "## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment."
+    },
+    "finalOutput": "## Executive Consolidation & Quality Verification — Atlas (Chief of Staff)\n\n**Skills Loaded:** Market Research, Financial Modelling, Code Review, Data Analysis\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n### Independent Peer Verification (Scout)\n**Scout (Market Research Analyst) â€” verification response**\n- **Objective addressed:** Independently verify completeness and flag unsupported claims for: Analyze the CSV/XLSX spreadsheet at C:\\Users\\Sandeep\\AppData\\Local\\Temp\\opencrewbot-test-3HsVJT\\uploads\\meetuniversity_funnel_sample.csv for sales conversion, funnel bottlenecks, segment performance, and revenue opportunities.\n- **Applied skills:** Market Research, Financial Modelling, Code Review, Data Analysis\n- **Assessment:** Reviewed the supplied context ([market_research]:\n## Primary Market & Domain Research — Scout (Market Research Analyst)\n\n**Skills Loaded:** Market Research, Financial Modelling, Code Review, Data Analysis\n\n### Live Web Capture: https://www.meetuniversity.com/\n- **HTTP Status:** 200 | **Coll).\n- **Recommendation / Output:** Proceed with verified inputs; flag any missing external evidence explicitly.\n\n### Consolidated Upstream Inputs\n#### Upstream [market_research]\n## Primary Market & Domain Research — Scout (Market Research Analyst)\n\n**Skills Loaded:** Market Research, Financial Modelling, Code Review, Data Analysis\n\n### Live Web Capture: https://www.meetuniversity.com/\n- **HTTP Status:** 200 | **Collected:** 2026-12-01T12:18:17.113Z\n- **Title:** Meet University\n- **Description:** At Meet University, we are passionate about making global education reachable for every aspiring student. We are committed to providing you with the most reliable information, insightful advice, and continuous support as you take the crucial steps toward achieving your academic and career dreams.\n- **Key Headings:** Shape Your Future with Us · Where Excellence Meets Innovation · Your Journey Starts Here · Shape Your Future with Us · Where Excellence Meets Innovation · Your Journey Starts Here · Turning Your Study Abroad Dreams into Reality · University Selection and Application Process\n- **Excerpt:** Meet University Home About Us Immigration Ivy Countries Study In UK Study In USA Study In Canada Study In Australia Study In Ireland Study In Germany Study In New Zealand Blog Contact Get Started Shape Your Future with Us Get Started Discover a world of opportunities at Meet University. Join a vibrant community of learners, innovators, and leaders dedicated to making a difference. Where Excellence Meets Innovation Get Started At Meet University, we empower students to explore, create, and excel. Experience cutting-edge education and research that transforms lives. Your Journey Starts Here Get Started Begin your path to success with Meet University. From world-class faculty to state-of-the-art facilities, we provide the tools to help you achieve your dreams. --> Shape Your Future with Us Get Started Discover a world of opportunities at Meet University. Join a vibrant community of learners\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n#### Upstream [financial_model]\n## Financial Impact & Unit Economics Model — Ledger (Financial Analyst)\n\n**Skills Loaded:** Financial Modelling, Market Research, Competitor Analysis, Code Review, Data Analysis\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n### Consolidated Upstream Inputs\n#### Upstream [data_analysis]\n## Quantitative Funnel & Spreadsheet Analysis — Prism (Data Analyst)\n\n**Skills Loaded:** Data Analysis, Market Research, Financial Modelling, Code Review\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment.\n\n#### Upstream [repo_inspection]\n## GitHub Repository Inspection & Code Review — Forge (Software Engineer & Code Reviewer)\n\n**Skills Loaded:** Code Review, Market Research, Financial Modelling, Data Analysis\n\n### Live GitHub Inspection: Studio1-OSS/OpenCrewBot\n- **URL:** https://github.com/Studio1-OSS/OpenCrewBot | **Inspected:** 2026-12-01T12:18:12.271Z\n- **Language:** TypeScript | **Stars:** 21 | **Forks:** 29 | **Open Issues:** 1\n- **Default Branch:** main\n- **Files Sampled (82):** .env.example, .gitignore, AGENTS.md, LICENSE, README.md, docs/logo.svg, docs/screenshots/approval.png, docs/screenshots/hero.png, docs/screenshots/memory.png, docs/screenshots/room.png, eslint.config.mjs, next.config.ts, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, public/image.png, src/app/api/bootstrap/route.ts, src/app/api/bots/[id]/memory/route.ts, src/app/api/bots/[id]/route.ts, src/app/api/bots/route.ts\n- **Recent Open Issues:** #1 Add OpenLore-backed Team Memory and scoped agent connections\n\n- **package.json inspected** (85c3425)\n\n## Quantitative Sales & Funnel Analysis (`CSV` — 5 rows)\n**Column Traceability:** segment=`Segment`, leads=`Leads`, qualified=`Qualified`, enrolled=`Enrolled`, revenue=`Revenue`\n\n### Portfolio Totals\n- **Total Leads:** 4,080\n- **Total Qualified:** 1,728 (42.35% of leads)\n- **Total Enrolled:** 424 (24.54% of qualified · **10.39% overall**)\n- **Total Revenue:** $677,100 ($1,596.93 avg per conversion)\n\n### Segment Breakdown\n| Segment | Leads | Qualified | Enrolled | Overall Conv | Revenue |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Class 11 Aspirations | 1,850 | 810 (43.78%) | 201 (24.81%) | 10.86% | $241,200 |\n| Class 12 Study Abroad | 980 | 441 (45%) | 110 (24.94%) | 11.22% | $198,000 |\n| PG Masters Cohort | 510 | 255 (50%) | 76 (29.8%) | 14.9% | $182,400 |\n| UG Direct Admit | 740 | 222 (30%) | 37 (16.67%) | 5% | $55,500 |\n\n### Funnel Bottlenecks\n- Closing/enrollment bottleneck: 24.54% of `Qualified` (424/1728) convert to `Enrolled`.\n- Underperforming segment \"UG Direct Admit\" converts at 5% vs \"PG Masters Cohort\" at 14.9%.\n\n### Revenue Upside Opportunities\n- **UG Direct Admit:** +40 enrollments (+$60,000) — Lifting \"UG Direct Admit\" from 5% to portfolio average 10.39% on 740 `Leads` at $1,500 avg revenue per enrollment."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "artifact": "distributed-recovery",
+  "source": "recovery-demonstration.json + tests/12 + effectively-once.ts",
+  "stableOperationIdentity": true,
+  "atomicClaims": true,
+  "atomicStateChanges": true,
+  "transactionalOutbox": true,
+  "providerIdempotency": "where supported; not invented",
+  "outcomeUnknown": true,
+  "reconciliation": true,
+  "humanIntervention": true,
+  "restartRecovery": true,
+  "duplicatePrevention": true,
+  "cancellation": true,
+  "auditRecords": true,
+  "failureInjection": "start->interrupt->restart->no-duplicate->reconcile->audit",
+  "honest": "at-least-once + effectively-once where supported; not universal exactly-once"
+}

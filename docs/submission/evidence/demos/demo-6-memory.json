@@ -1,0 +1,57 @@
+{
+  "artifact": "meetuniversity-demo",
+  "sanitized": true,
+  "generatedAt": "2026-12-01T12:18:18.133Z",
+  "id": "demo-6-memory",
+  "title": "Demonstration 6 — Persistent Memory & Provenance",
+  "status": "passed",
+  "summary": "Saved preference (mem-a40a4672-2), applied manual file edit (2 provenance updates), verified active memory reflects corrected INR+USD rule.",
+  "executionRunId": null,
+  "assignedAgents": [],
+  "taskDependencyGraph": null,
+  "actualTaskOutputs": null,
+  "sources": null,
+  "computations": null,
+  "approvalHistory": null,
+  "executionMode": "mock-or-live-labelled",
+  "finalDeliverable": "Saved preference (mem-a40a4672-2), applied manual file edit (2 provenance updates), verified active memory reflects corrected INR+USD rule.",
+  "verificationTimestamp": "2026-12-01T12:18:18.123Z",
+  "executedAt": "2026-12-01T12:18:18.111Z",
+  "artifacts": {
+    "botId": "f6634135",
+    "botName": "Quill",
+    "loadedBefore": "# Quill's memory\n\n## User Preferences\n- Executive summaries should use 3 bullet points and report prices in USD. _(2026-12-01)_",
+    "loadedAfter": "# Quill's memory\n\n## User Preferences\n- Executive summaries should use 3 bullet points and report prices in INR and USD side-by-side. _(2026-12-01)_",
+    "provenanceCount": 2,
+    "provenance": [
+      {
+        "id": "mem-a40a4672-2",
+        "scope": "agent",
+        "scopeId": "f6634135",
+        "section": "User Preferences",
+        "content": "Executive summaries should use 3 bullet points and report prices in USD.",
+        "authorType": "user",
+        "authorId": "owner",
+        "reason": "User preference taught during Demo 6",
+        "status": "superseded",
+        "edited": true,
+        "createdAt": "2026-12-01T12:18:18.111Z",
+        "updatedAt": "2026-12-01T12:18:18.119Z"
+      },
+      {
+        "id": "mem-29f2362f-3",
+        "scope": "agent",
+        "scopeId": "f6634135",
+        "section": "User Preferences",
+        "content": "Executive summaries should use 3 bullet points and report prices in INR and USD side-by-side.",
+        "authorType": "user",
+        "authorId": "owner",
+        "reason": "User manual correction in MEMORY.md (authoritative override)",
+        "status": "active",
+        "edited": true,
+        "createdAt": "2026-12-01T12:18:18.119Z",
+        "updatedAt": "2026-12-01T12:18:18.119Z"
+      }
+    ]
+  }
+}

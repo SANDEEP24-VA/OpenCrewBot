@@ -9,14 +9,18 @@ overrides:
   cross-spawn: 7.1.0
   lodash: 4.18.1
   follow-redirects: 1.16.2
-  # extract-zip: no patched release published (audit >=2.0.2; registry max 2.0.1) — unresolved
+  # @mastra/agent-browser 0.7.0 drops webdriverio/@puppeteer/browsers, so extract-zip
+  # (no patched release; vulnerable <=2.0.1) is no longer in the tree.
   "@modelcontextprotocol/client": 2.3.0
   "@modelcontextprotocol/server": 2.3.0
-  "@modelcontextprotocol/node": 2.1.0
+  # 2.1.2 accepts @hono/node-server ^1.19.9 || ^2.1.3 (GHSA-rmxm-3fg6-px4f fix)
+  "@modelcontextprotocol/node": 2.1.2
   hono: 4.13.16
-  "@hono/node-server": 1.19.18
+  # >=2.1.3 fixes serveStatic double-decode bypass (GHSA-rmxm-3fg6-px4f); allowed by @modelcontextprotocol/node 2.1.2
+  "@hono/node-server": 2.1.6
+  # >=7.30.1 fixes undici EventSource/SRI/TLS/redirect advisories
+  undici: 7.30.1
   basic-ftp: 6.2.4
   re2js: 2.8.7
   minimatch: 11.0.1
-  glob: 13.0.7
   "zod@<4.6.6": 4.6.6

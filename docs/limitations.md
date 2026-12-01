@@ -1,19 +1,35 @@
-# Known Limitations & Security Notes
+# Known Limitations & Security Notes (current, honest)
 
-1. **Single-Owner Local Deployment Model:** OpenCrewBot has no multi-user login system. Access control relies on binding `127.0.0.1` in `pnpm dev` / `pnpm start` plus `src/proxy.ts` host and same-origin checks. Do not expose to the public internet without adding real authentication (OIDC/session auth).
-2. **Next.js patched to `16.4.6`:** The previous `next@16.4.0` emitted a `next build` security-advisory warning; working tree bumps `next` + `eslint-config-next` to **`16.4.6`** (latest stable; `pnpm install --frozen-lockfile`, `next typegen`, `tsc`, `eslint`, `pnpm test`, `next build` green; `pnpm audit` no `next` advisory). **Remaining transitive vulnerabilities are documented in `docs/testing-and-evidence.md` / `docs/implementation/MASTER_EXECUTION_LOG.md` (`pnpm audit --prod`: 1 critical, 17 high, 19 moderate, 1 low; not yet fully remediated).**
-3. **Unauthenticated GitHub Rate Limits:** Without `GITHUB_TOKEN`, `api.github.com` enforces a strict 60 req/hr shared IP limit. Setting a free read-only `GITHUB_TOKEN` resolves this immediately.
-4. **In-Memory SSE Event Bus:** Live browser updates (`bus.ts`) run in-process, which fits single-node local execution; multi-worker horizontal scaling would require Redis/DB pub-sub.
-5. **Credential-Gated External Services:** Composio OAuth (Gmail/Slack/Notion), Browserbase cloud browsers, Tavily web search, and Jev routing require external API keys and could not be live-tested without user credentials.
-6. **XLSX Scope:** The zero-dependency `.xlsx` reader parses standard `sheet1.xml` with `sharedStrings.xml`, inline strings, stored (`method=0`), and deflate (`method=8`) ZIP entries. Multi-sheet workbooks beyond `sheet1.xml` or encrypted spreadsheets are not supported.
-7. **Browser UI E2E:** API route contracts, Next.js build, and React TypeScript/ESLint checks all passed, while interactive browser Playwright UI clicking was not separately executed. `playwright-core@1.64.0` is scaffolded but no Playwright/`@playwright/test` browser E2E suite exists yet; no browser binary downloaded (system Chrome/Edge available). **Not a defect in app code; test-coverage gap.**
-8. **At-least-once, not exactly-once:** see `docs/task-execution.md`. Side effects must be idempotent; `runOperationOnce` protects memory/delegation; cancellation/timeout prevents *new* persisted side effects but cannot recall already-completed external effects; controlled-mode MCP/Composio enforcement is partial (`enforceToolPolicy`; Mastra `ask` for `mcp`/`execute`).
+## Deployment & authentication
+1. **Localhost-only by default.** `pnpm dev`/`pnpm start` bind `127.0.0.1`; `src/proxy.ts` blocks non-localhost hosts + cross-site/cross-origin + DNS-rebinding. **Never expose local mode publicly.** No paid credentials required in local mode.
+2. **Single-owner, not multi-user.** `OPENCREWBOT_AUTH_MODE=authenticated` provides secure **single-owner** auth (scrypt; no default password; HttpOnly+SameSite+Secure; CSRF; persisted rate-limit; 12h expiry; server-side session revocation; safe logout; no self-registration; `OPENCREWBOT_SESSION_SECRET`, `OPENCREWBOT_OWNER_USERNAME`, `OPENCREWBOT_OWNER_PASSWORD` or `OPENCREWBOT_OWNER_PASSWORD_HASH`, `OPENCREWBOT_ALLOWED_HOSTS`). **Multi-user (roles/ownership/per-user isolation) is NOT implemented** — honestly future work; not a cosmetic switch; no cross-user isolation claimed. See `docs/submission/evidence/authentication.json`.
+3. **Local mode is not authenticated.** It relies on loopback + origin checks; documented; not for shared/public exposure.
 
-## Ultimate-mission addendum
-- **package `version` `2.0.0`**; **`type:module` NOT added** (would require full re-verify; `MODULE_TYPELESS_PACKAGE_JSON` warnings remain, non-fatal); `SECURITY.md`, `docs/SUBMISSION.md`, `docs/submission/`.
-- **`pnpm audit --prod` remediated via `pnpm-workspace.yaml` `overrides` + `next@16.4.6`:** 38?17 (0 critical, 9 high, 8 moderate); `extract-zip` no patched release; `undici`; `@mastra/agent-browser`. **not zero.** `tests` + `build` still green.
-- **Browser E2E:** `@playwright/test` + real Chrome; `pnpm test:e2e`; partial (3 journeys); `playwright-core` retained. **no recorded video/screenshots.**
-- **3+ live:** GitHub REST, DeepWiki MCP, **Context7 MCP** (+ Ollama not counted); sanitized `docs/submission/evidence/live-integrations.json`. **external credentials not configured.**
-- **SSRF:** `fetchWebIntel` manual redirect validate-before-request; **DNS-rebinding TOCTOU residual**; MCP URL validation.
-- **`@modelcontextprotocol/client@2.3.0`** + overrides. **`github_issues`?`github_create_issue`.**
-- **CI** `.github/workflows/ci.yml`. **CONDITIONALLY SUBMISSION READY.**
+## Dependency security
+4. **`pnpm audit` = 0/0/0/0/0 (full + prod) on this checkout**, but not "always safe." No silent suppression; no known unpatched exception currently; a `pnpm peers check` zod range note (not a vulnerability) remains; `MODULE_TYPELESS_PACKAGE_JSON` warnings (non-fatal; no `type:module` added to avoid re-verify burden). CI re-runs audit. `docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md`.
+
+## Controlled Access
+5. **Centralized gateway** applied to native/MCP/Composio/GitHub/browser/code-exec/external-write. **No applicable MCP/Composio route bypasses the gateway.**
+   - **Composio meta-tools:** `COMPOSIO_MULTI_EXECUTE_TOOL`/`COMPOSIO_EXECUTE_TOOL` hide inner actions; we expand + authorize EACH inner action (hard restrictions + per-inner classification + per-inner canonical fingerprint; non-read inner requires explicit approval bound to that inner; one approved inner can't authorize another; conservative explicit-approval fallback). **Cannot prove provider-side per-action behavior without a live `COMPOSIO_API_KEY`; not claimed.**
+   - **Mastra browser:** `browser_*` emitted inside `@mastra/agent-browser`; **cannot wrap each `execute()` individually** or inject per-action canonical fingerprints inside the framework. Enforcement = Mastra session permissions (execute ask|allow; read/edit allow; controlled escalation) + `toolCategory` + hard SSRF + cancellation + approval on sensitive categories. Sensitive browser execute requires Ask First unless full+permitted. **Not claiming per-action canonical binding for browser; documented unavoidable framework limitation.** No unsupported monkey patches.
+6. **Action budgets** persisted + concurrency-safe (SQLite); controlled escalation; not a distributed budget service across multiple processes (single-node SQLite).
+
+## Execution reliability
+7. **At-least-once base; effectively-once for supported side effects. NOT universal exactly-once.** `OUTCOME_UNKNOWN` + reconciliation; ambiguous external write not always auto-reconcilable; **provider idempotency varies** (e.g. GitHub issue creation has NO provider idempotency key — stable key + no-blind-retry + best-effort reconciliation + human review); MCP/Composio provider guarantees not invented. **Unsupported exactly-once explicitly disclosed.**
+8. **Cancellation cannot recall completed external effects.** AbortSignal; no new side effects after cancel/timeout; accurate cancelled-before-side-effect vs side-effect-completed vs outcome-unknown vs compensated vs reconciliation-required; **unsupported external cancellation is NOT claimed.** Compensation only where provider supports reliable reversal; irreversible actions disclosed.
+9. **Recovery worker** surfaces stuck/unknown; no silent retry; reconciliation may require human. Single-node SQLite; no distributed scheduler/lock service.
+
+## Network / SSRF
+10. **SSRF defense-in-depth** (scheme allowlist, blocked hosts, private/reserved IP incl. CGNAT/IPv6, DNS resolve, manual redirect re-validation, controlled allowlist, disallowed-integration hard-deny). **Residual:** DNS-rebinding TOCTOU cannot be fully eliminated without pinning resolution to the socket; documented.
+11. **Unauthenticated GitHub rate limits** (60/hr/IP); `GITHUB_TOKEN` raises; writes require token + approval; not auto-retried.
+
+## Other
+12. **XLSX scope:** zero-dependency reader; standard `sheet1.xml`+`sharedStrings`, inline strings, stored+deflate; multi-sheet beyond sheet1 / encrypted not supported. Spreadsheet reads workspace-confined; malformed rejected; no unauthorized file reads.
+13. **In-memory SSE bus** (`bus.ts`); single-node; not multi-worker; SQLite durable state.
+14. **Credential-gated optional services** (Composio, Tavily, Browserbase, Jev, Nebius, OpenAI-compatible) honestly `UNCONFIGURED`/`CONFIGURED_NOT_VERIFIED`, never green solely because key exists; **no secrets in chat/tracked files/logs/approvals/screenshots/artifacts**; exact env vars in `.env.example`. Local Ollama + mock preserved. **No live Composio verification without key.**
+15. **3 qualifying live integrations** verified (GitHub REST, DeepWiki MCP, Context7 MCP); Ollama/generic fetch NOT counted; external network variability; honestly recorded.
+16. **Demo recording:** real **un-narrated** Playwright capture + 7–9 min script; **not a complete narrated submission video**; not fabricated. See `docs/submission/FINAL_VIDEO_SCRIPT.md`.
+17. **Mock vs live** distinguished everywhere; sample data labelled; nothing fabricated; "passed" not inferred solely from `SUCCEEDED`.
+18. **No commits/push.** `MIT` + third-party attribution retained.
+
+See `docs/submission/FINAL_ENGINEERING_SCORECARD.md`, `docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md`, `docs/submission/evidence/`.

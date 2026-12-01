@@ -9,13 +9,15 @@
     "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "test": "node --import ./tests/register.mjs --test tests/*.test.ts",
-    "test:e2e": "playwright test -c playwright.config.ts"
+    "test:e2e": "playwright test -c playwright.config.ts",
+    "test:video": "node scripts/run-video.mjs",
+    "test:live": "node --import ./tests/register.mjs --test tests/live/*.test.ts"
   },
   "dependencies": {
     "@composio/core": "^0.23.0",
     "@composio/mastra": "^0.10.5",
     "@libsql/client": "^0.18.0",
-    "@mastra/agent-browser": "0.5.3",
+    "@mastra/agent-browser": "0.7.0",
     "@mastra/core": "1.76.0",
     "@mastra/libsql": "1.26.0",
     "@mastra/mcp": "^2.3.0",
@@ -34,12 +36,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "@playwright/test": "1.64.0",
     "eslint-config-next": "16.4.6",
     "playwright-core": "1.64.0",
     "tailwindcss": "^4",

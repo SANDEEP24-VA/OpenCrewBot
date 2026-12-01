@@ -1,7 +1,7 @@
 # Agent Orchestration & Chief of Staff
 
 ## Overview
-OpenCrewBot 2.0 introduces a dedicated orchestration layer in [src/lib/server/planner.ts](file:///c:/Users/Sandeep/OneDrive/Documents/EDXSO/OpenCrewBot/src/lib/server/planner.ts) and [src/lib/server/collaboration.ts](file:///c:/Users/Sandeep/OneDrive/Documents/EDXSO/OpenCrewBot/src/lib/server/collaboration.ts).
+OpenCrewBot 2.0 introduces a dedicated orchestration layer in [src/lib/server/planner.ts](src/lib/server/planner.ts) and [src/lib/server/collaboration.ts](src/lib/server/collaboration.ts).
 
 ## 1. Chief of Staff Planning (`planInstruction`)
 When a user submits a complex business objective via the Operations Console (`POST /api/workflows`) or a room `/plan <instruction>` command:
@@ -15,7 +15,7 @@ When a user submits a complex business objective via the Operations Console (`PO
 4. **Bounded Repair (`repairExecutionPlan`):** Remaps invalid agent IDs by capability matching, strips unknown dependency references, and breaks cycles before re-validating.
 
 ## 2. Specialized Workforce (9 Default Agents)
-Seeded idempotently in [src/lib/server/service.ts](file:///c:/Users/Sandeep/OneDrive/Documents/EDXSO/OpenCrewBot/src/lib/server/service.ts):
+Seeded idempotently in [src/lib/server/service.ts](src/lib/server/service.ts):
 1. **Atlas** (`@atlas`) — Chief of Staff
 2. **Scout** (`@scout`) — Market Research Analyst
 3. **Vega** (`@vega`) — Competitor Intelligence Analyst

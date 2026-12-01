@@ -2,8 +2,8 @@
 // issues, and approval-gated write actions). Works on public repos without a
 // token and uses GITHUB_TOKEN / GH_TOKEN when available.
 import type { Bot } from "@/lib/shared/types";
-import { executeWithApprovalGate } from "../approvals";
-import { evaluateToolPolicy, wrapUntrustedContent } from "../security";
+
+import { wrapUntrustedContent } from "../security";
 
 const githubApiBase = () => (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/+$/, "");
 
@@ -145,8 +145,14 @@ export async function readGithubFile(repoRef: string, filePath: string, ref?: st
 }
 
 /**
- * Approval-gated GitHub issue creation. NEVER executes without a verified
- * backend approval when the bot's policy requires approval (ask/controlled).
+ * Approval-gated GitHub issue creation via the CENTRAL TOOL AUTHORIZATION GATEWAY.
+ *
+ * Effectively-once:
+ *   - Stable operation key (repo + title + body) => retries reuse the same idempotency key.
+ *   - GitHub has NO provider-side idempotency key for issue creation (documented).
+ *   - An ambiguous timeout (no response) => OUTCOME_UNKNOWN; never blindly retried;
+ *     best-effort reconciliation by exact title search; human reconciliation otherwise.
+ *   - A definitive provider rejection (4xx) => NoSideEffectError (nothing created).
  */
 export async function createGithubIssueGated(params: {
   bot: Bot;
@@ -160,45 +166,74 @@ export async function createGithubIssueGated(params: {
 }): Promise<{ number: number; htmlUrl: string }> {
   const { owner, repo } = parseRepoRef(params.repoRef);
   const repoRef = `${owner}/${repo}`;
-  const policy = evaluateToolPolicy({
-    bot: params.bot,
-    toolName: "github_create_issue",
-    category: "external_write",
-    targetHost: "api.github.com",
-    isExternalWrite: true,
-  });
 
-  // Bind EVERY side-effect-affecting parameter (repo, title, body) to the
-  // approval. The human-readable preview accurately reflects the action.
   const boundArguments = { repo: repoRef, title: params.title, body: params.body };
   const bodyPreview = params.body.length > 160 ? `${params.body.slice(0, 160)}…` : params.body;
 
-  return executeWithApprovalGate(
+  const { authorizeAndExecute } = await import("../tool-gateway");
+  const { runEffectivelyOnce, OutcomeUnknownError, NoSideEffectError } = await import("../effectively-once");
+
+  const outcome = await authorizeAndExecute(
     {
-      requiresApproval: policy.requiresApproval,
-      approvalId: params.approvalId,
-      sourceType: "external_write",
-      conversationId: params.conversationId,
-      runId: params.runId,
-      taskId: params.taskId,
-      botId: params.bot.id,
+      bot: params.bot,
       toolName: "github_create_issue",
       category: "external_write",
       integration: "github",
+      targetHost: new URL(githubApiBase()).host,
       resource: repoRef,
-      actionPreview: `Create GitHub issue on ${repoRef}: title=${JSON.stringify(params.title)} body=${JSON.stringify(bodyPreview)}`,
+      runId: params.runId,
+      taskId: params.taskId,
+      conversationId: params.conversationId,
+      sourceType: "external_write",
+      approvalId: params.approvalId,
       argumentsObj: boundArguments,
-      riskLevel: "high",
+      actionPreview: `Create GitHub issue on ${repoRef}: title=${JSON.stringify(params.title)} body=${JSON.stringify(bodyPreview)}`,
+      isExternalWrite: true,
     },
-    async () => {
+    async ({ operationKey }) => {
       if (!process.env.GITHUB_TOKEN && !process.env.GH_TOKEN) {
-        throw new Error("GITHUB_TOKEN is required to create GitHub issues.");
+        throw new NoSideEffectError("GITHUB_TOKEN is required to create GitHub issues.");
       }
-      const created = await ghFetch<{ number: number; html_url: string }>(`/repos/${owner}/${repo}/issues`, {
-        method: "POST",
-        body: JSON.stringify({ title: params.title, body: params.body }),
-      });
-      return { number: created.number, htmlUrl: created.html_url };
+      const opKey = operationKey;
+      const res = await runEffectivelyOnce(
+        opKey,
+        "github.create_issue",
+        async () => {
+          try {
+            const created = await ghPostIssue(owner, repo, params.title, params.body);
+            return { number: created.number, htmlUrl: created.html_url };
+          } catch (err) {
+            if (err instanceof GithubHttpError) throw new NoSideEffectError(err.message); // provider responded: not created
+            // Network error / timeout / abort: cannot prove no side effect.
+            throw new OutcomeUnknownError(`GitHub issue creation outcome unknown: ${err instanceof Error ? err.message : String(err)}`, {
+              reconcile: "search issues by exact title", repo: repoRef, title: params.title,
+            });
+          }
+        },
+        { owner: `github-worker-${process.pid}` },
+      );
+      return res.result;
     },
   );
+  return outcome.result;
+}
+
+export class GithubHttpError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) { super(message); this.name = "GithubHttpError"; this.status = status; }
+}
+
+/** POST issue; throws GithubHttpError on provider response, raw error on network failure. GitHub has no idempotency key. */
+async function ghPostIssue(owner: string, repo: string, title: string, body: string): Promise<{ number: number; html_url: string }> {
+  const res = await fetch(`${githubApiBase()}/repos/${owner}/${repo}/issues`, {
+    method: "POST",
+    headers: { ...githubHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ title, body }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new GithubHttpError(`GitHub API ${res.status} on POST /repos/${owner}/${repo}/issues: ${t.slice(0, 240) || res.statusText}`, res.status);
+  }
+  return (await res.json()) as { number: number; html_url: string };
 }

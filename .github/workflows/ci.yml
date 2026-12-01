@@ -10,18 +10,16 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: typecheck · lint · test · build
+  # ── 1. Offline deterministic tests ──
+  offline:
+    name: offline deterministic tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.21.0
+        with: { version: 11.21.0 }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+        with: { node-version: 24, cache: pnpm }
       - name: Frozen-lockfile install
         run: pnpm install --frozen-lockfile
       - name: Type generation
@@ -30,34 +28,31 @@ jobs:
         run: pnpm exec tsc --noEmit
       - name: ESLint
         run: pnpm lint
-      - name: Unit + integration tests (offline; live tests self-skip without credentials)
+      - name: Migration tests + full unit/integration tests (offline; live self-skip)
         run: pnpm test
+      - name: Security regression tests
+        run: node --import ./tests/register.mjs --test tests/04-security-and-approvals.test.ts tests/08-approval-argument-binding.test.ts tests/09-workspace-path-traversal.test.ts tests/10-permission-enforcement.test.ts tests/11-untrusted-external.test.ts tests/12-execution-reliability.test.ts tests/13-owner-auth.test.ts tests/14-tool-gateway.test.ts
       - name: Production build
         run: pnpm build
 
+  # ── 2. Browser E2E ──
   e2e:
     name: Playwright browser E2E
     runs-on: ubuntu-latest
-    needs: verify
+    needs: offline
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.21.0
+        with: { version: 11.21.0 }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Frozen-lockfile install
-        run: pnpm install --frozen-lockfile
-      - name: Production build
-        run: pnpm build
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - name: Playwright browsers
         run: pnpm exec playwright install chromium
       - name: Browser E2E
         run: pnpm test:e2e
-        env:
-          PW_CHROME_CHANNEL: chromium
+        env: { PW_CHROME_CHANNEL: chromium }
       - name: Upload test artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,9 +61,32 @@ jobs:
           path: |
             test-results/
             playwright-report/
+            docs/submission/evidence/browser-e2e-report.json
           if-no-files-found: ignore
 
-  # Credential-dependent live integration tests are SEPARATE from PR checks.
+  # ── 3. Security + dependency scans (critical security tests block CI) ──
+  security-audit:
+    name: dependency security gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.21.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Critical AND high vulnerabilities fail. Known unpatched exceptions documented
+      # in docs/submission/reports/DEPENDENCY_SECURITY_REPORT.md; no broad suppression.
+      - name: Audit production deps (high+ fails)
+        run: pnpm audit --prod --audit-level=high
+      - name: Audit full tree (high+ fails)
+        run: pnpm audit --audit-level=high
+      - name: Outdated (informational)
+        run: pnpm outdated || true
+      - name: Security regression tests
+        run: node --import ./tests/register.mjs --test tests/09-workspace-path-traversal.test.ts tests/10-permission-enforcement.test.ts tests/11-untrusted-external.test.ts tests/14-tool-gateway.test.ts tests/13-owner-auth.test.ts
+
+  # ── 4. Opt-in live integration tests (NOT required for PRs; secrets only via Actions secrets) ──
   live-integrations:
     name: live integrations (manual)
     runs-on: ubuntu-latest
@@ -76,16 +94,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.21.0
+        with: { version: 11.21.0 }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+        with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - name: Live integration tests (no destructive writes)
+        run: pnpm test:live
         env:
+          OPENCREWBOT_LIVE: "1"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OPENCREWBOT_USE_OLLAMA: "false"
-      - name: Dependency audit (informational; does not block PR)
-        run: pnpm audit --prod || true
+          COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}

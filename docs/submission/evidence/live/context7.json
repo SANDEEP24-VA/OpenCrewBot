@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-01T10:19:55.562Z",
+  "data": {
+    "toolsDiscovered": 2,
+    "tools": [
+      "context7_resolve-library-id",
+      "context7_query-docs"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "artifact": "final-security-results",
+  "generatedAt": "reproducible",
+  "pnpmAudit": {
+    "full": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0
+    },
+    "prod": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0
+    },
+    "note": "re-run; not assuming previous; no silent suppression"
+  },
+  "apiAuthorization": "proxy matcher /api/:path*; authenticated mode verifySessionActive fail-closed; CSRF; SSE /api/events protected; tools server-side; no bypass",
+  "sessionRotation": "revokeSessionId + revoke old on login + fresh",
+  "sessionRevocation": "auth_sessions.revoked_at; unknown fail-closed",
+  "rateLimiting": "auth_rate_limits persisted 8/60s",
+  "secrets": "no chat; no tracked; no logs; no artifacts; canonicalize strips; env",
+  "approvalFingerprint": "sha256 canonical secret-stripped; recompute; single-use; expiry; replay",
+  "controlledBudget": "action_budgets atomic; persisted; escalation",
+  "mcpComposio": "gateway; per-inner Composio; untrusted",
+  "browser": "OpenCrewAgentBrowser; hard SSRF; ask-first; documented",
+  "quickjs": "execute; gateway inner; sandbox",
+  "ssrf": "assertSafeUrl + normalized + private + DNS + redirect; DNS-rebinding residual",
+  "workspace": "safeWorkspacePath/safeSpreadsheetPath symlink",
+  "promptInjection": "untrusted; signals; cannot approve via content",
+  "credentialRedaction": "observability.redactSecrets + action-binding",
+  "cancellation": "AbortSignal; accurate; not external-stop claim",
+  "reconciliation": "OUTCOME_UNKNOWN + reconciliation"
+}

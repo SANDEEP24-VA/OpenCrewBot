@@ -1,0 +1,26 @@
+{
+  "artifact": "authentication",
+  "generatedAt": "see `pnpm test` (tests/13-owner-auth.test.ts)",
+  "modes": {
+    "local": "OPENCREWBOT_AUTH_MODE=local (default); localhost-only; server bound 127.0.0.1; proxy host + sec-fetch-site + origin/CSRF checks; NEVER expose publicly; not authenticated mode",
+    "authenticated": "OPENCREWBOT_AUTH_MODE=authenticated; secure single-owner auth"
+  },
+  "ownerAuthentication": {
+    "ownerInitialization": "env-configured; NO hardcoded default password; no public self-registration",
+    "passwordHashing": "vetted Node crypto.scrypt (scrypt$N... salt hex, 64-byte, timingSafeEqual); OPENCREWBOT_OWNER_PASSWORD_HASH preferred (helper hashPassword); OPENCREWBOT_OWNER_PASSWORD supported (hashed in-memory); OPENCREWBOT_OWNER_USERNAME; OPENCREWBOT_SESSION_SECRET (>=16 chars)",
+    "secureSessionManagement": "HMAC-SHA256 signed token; HttpOnly; SameSite=Lax; Secure over HTTPS; 12h TTL; server-side session store (auth_sessions); revocation; safe logout (revoke + clear cookies)",
+    "sessionRevocation": "server-side revoked_at; unknown session fails closed; revokeSession/revokeAllSessions; logout revokes",
+    "csrf": "double-submit cookie + constant-time compare; required for mutating methods in authenticated mode; SameSite=Lax; origin/host checks; sec-fetch-site",
+    "loginRateLimiting": "persisted (auth_rate_limits); 8 attempts / 60s per IP; 429; resets on success; failure recorded",
+    "sessionExpiration": "12h; expired rejected; expired sessions not active",
+    "localhostProtection": "retained; loopback binding; OPENCREWBOT_ALLOWED_HOSTS; cross-site/cross-origin blocked; DNS-rebinding host check",
+    "noSecretsExposure": "secrets never returned to browser; never in logs/approvals/screenshots; cookie HttpOnly; canonicalization strips credentials"
+  },
+  "multiUser": {
+    "implemented": false,
+    "decision": "secure SINGLE-OWNER authenticated mode delivered; multi-user NOT claimed",
+    "futureWork": "user identity/roles; ownership of agents/rooms/workflows/approvals/memory/schedules/integrations; per-user credential isolation; DB ownership fields + per-resource authorization; cross-user isolation tests. Not implemented to avoid destabilizing; Part 6.2 fallback invoked honestly."
+  },
+  "tests": ["tests/13-owner-auth.test.ts"],
+  "sanitized": true
+}

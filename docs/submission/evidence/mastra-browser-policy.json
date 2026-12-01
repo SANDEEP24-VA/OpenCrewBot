@@ -1,0 +1,14 @@
+{
+  "artifact": "mastra-browser-policy",
+  "framework": "@mastra/agent-browser@0.7.0 + @mastra/core@1.76.0",
+  "investigation": "installed source reviewed: getTools(): Record<string,Tool> public; createAgentBrowserTools; excludeTools; BrowserConfig; onBrowserOpened/beforeLaunch; session permissions; NO per-action onBeforeAction/onAction hook in d.ts; runtime has requireApproval for a workspace-file screenshot case only; browser tools emitted internally.",
+  "solution": "OpenCrewAgentBrowser extends AgentBrowser (supported public subclassing; NOT brittle monkey patch). override getTools(): super.getTools() then wrapNativeTool each browser_* (centralized Tool Gateway). NAV tools (browser_goto/browser_tabs/browser_dialog) re-check destination immediately before execution via assertSafeUrl (SSRF + private network + scheme). cancellation preserved. browser output wrapExternalToolResult UNTRUSTED. excludeTools retained. session permissions retained.",
+  "enforcedPerAction": ["agent identity","tool identity","integration=browser","action category","target host","canonical arguments","approval state","persisted concurrency-safe budget","cancellation","idempotency identity","canonical fingerprint","hard SSRF/private-network","prohibited/disallowed"],
+  "readOnlyBrowserTools": ["browser_snapshot","browser_screenshot","browser_scroll","browser_wait","browser_tabs(list)","browser_back","browser_hover","browser_close","browser_get_*"],
+  "sensitiveBrowserTools": ["browser_goto","browser_click","browser_type","browser_press","browser_select","browser_dialog","browser_drag","browser_tabs(new/switch/close)","browser_evaluate"],
+  "askFirst": "sensitive browser execute requires Ask First unless full+permitted + hard restrictions",
+  "downloadsFormsExternal": "not separately interceptable inside framework beyond tool-level; documented; no unsafe claim",
+  "noSensitiveBrowserOperationSilentlyFullyAuthorized": true,
+  "regressionTests": "tests/14-tool-gateway.test.ts OpenCrewAgentBrowser + private-host normalization; no sensitive bypass; no claim untested live Browserbase (BROWSERBASE_API_KEY unset)",
+  "liveBrowserbase": "CONFIGURED/UNCONFIGURED not claimed without BROWSERBASE_API_KEY+BROWSERBASE_PROJECT_ID"
+}

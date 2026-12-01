@@ -1,0 +1,85 @@
+{
+  "artifact": "approval-enforcement",
+  "generatedAt": "see test run; reproducible via `pnpm test` + tests/14-tool-gateway.test.ts",
+  "centralGateway": "src/lib/server/tool-gateway.ts authorizeAndExecute -> src/lib/server/approvals.ts enforceToolPolicy -> evaluateToolPolicy; claimApprovedExecution; executeWithApprovalGate",
+  "boundariesCovered": [
+    "native Mastra tools (wrapNativeTool in buildTools)",
+    "MCP (wrapExternalTools)",
+    "Composio (wrapExternalTools)",
+    "GitHub (createGithubIssueGated -> authorizeAndExecute)",
+    "browser (Mastra toolCategory + session permissions + hard SSRF; documented framework limitation)",
+    "code execution (execute_typescript category=execute; gateway-wrapped reachable tools; QuickJS sandbox)",
+    "external write"
+  ],
+  "enforcedFields": [
+    "agent identity",
+    "agent permissions",
+    "execution run ID",
+    "tool identity",
+    "integration identity",
+    "action category",
+    "target resource",
+    "target host",
+    "canonical action arguments",
+    "approval state",
+    "action budget",
+    "cancellation state",
+    "idempotency identity"
+  ],
+  "askFirst": "every sensitive external op + every external write requires explicit approval; missing approval fails closed; rejected not executed; execute tools follow policy",
+  "controlledAccess": [
+    "allowed tool categories",
+    "allowed integrations (hard-deny)",
+    "allowed resource scopes",
+    "allowed hostnames (resolved destination)",
+    "maxActionsPerRun persisted concurrency-safe",
+    "prohibitedTools/prohibitedCategories",
+    "allowedTools",
+    "timeLimitMs",
+    "totalBudget",
+    "agent-specific restrictions",
+    "escalation to approval",
+    "totalBudget"
+  ],
+  "fullAccessHardRestrictions": [
+    "private network destinations (SSRF + isPrivateOrReservedIp)",
+    "secrets (canonicalize strips credentials; never in previews/logs)",
+    "workspace boundaries (safeWorkspacePath/safeSpreadsheetPath)",
+    "disallowed integrations",
+    "dangerous commands",
+    "prohibited actions"
+  ],
+  "approvalIntegrity": [
+    "canonical fingerprint SHA-256 bound to sourceType+integration+operation+toolName+category+resource+ALL args",
+    "argument alteration fails closed",
+    "replayed approval blocked (executed_at + status atomic claim)",
+    "expired approval blocked",
+    "cancellation before execution blocked",
+    "concurrent claims at-most-one",
+    "secrets stripped from canonical action"
+  ],
+  "tests": [
+    "tests/04-security-and-approvals.test.ts",
+    "tests/08-approval-argument-binding.test.ts",
+    "tests/10-permission-enforcement.test.ts",
+    "tests/14-tool-gateway.test.ts"
+  ],
+  "permissionTestMatrix": "tests/14-tool-gateway.test.ts + tests/10-permission-enforcement.test.ts: ask/controlled/full x native/MCP/Composio/GitHub/browser/code-exec; allowed/forbidden host; per-run budget; concurrent claims; argument alteration; replay; expiry; cancellation; actual execution paths (wrapExternalTools, authorizeAndExecute, claimApprovedExecution)",
+  "unavoidableFrameworkLimitation": "Mastra-emitted browser_* actions cannot be individually wrapped (documented); Composio inner-action provider-side verification requires live COMPOSIO_API_KEY (conservative explicit approval fallback; documented); neither bypasses hard restrictions.",
+  "sanitized": true,
+  "composioMetaToolEnforcement": {
+    "metaTools": [
+      "COMPOSIO_MULTI_EXECUTE_TOOL",
+      "COMPOSIO_EXECUTE_TOOL",
+      "COMPOSIO_MULTI_EXECUTE"
+    ],
+    "note": "outer name not trusted; expand actual inner actions; per-inner hard restrictions (prohibited/disallowed integration; private host block); per-inner read/write classification; per-inner canonical fingerprint; non-read inner action requires explicit approval bound to THIS inner action; one approved inner cannot authorize another; cannot prove provider-side per-action behavior without live COMPOSIO_API_KEY -> conservative explicit approval; verified with synthetic wrapped tool (no live Composio key)",
+    "acceptance": "No applicable Composio execution route bypasses the gateway."
+  },
+  "browserEnforcement": {
+    "framework": "@mastra/agent-browser@0.7.0",
+    "limitation": "browser_* tools are emitted inside Mastra; cannot wrap each execute() individually; cannot inject per-action canonical-argument fingerprint inside framework",
+    "enforcement": "Mastra session permissions (execute ask|allow; read/edit allow; controlled escalation); toolCategory; hard SSRF; cancellation; approval on sensitive categories; not claimed per-action canonical binding",
+    "restriction": "sensitive browser execute requires Ask First unless full + permitted; hard restrictions retained"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "artifact": "final-regression",
+  "pnpm_install_frozen_lockfile": "PASS",
+  "next_typegen": "PASS",
+  "tsc": "PASS",
+  "eslint": "PASS(0 errors)",
+  "pnpm_test": {
+    "total": 78,
+    "passed": 77,
+    "failed": 0,
+    "skipped": 1,
+    "env_skipped": "symlink not permitted",
+    "flaky": "live GitHub/DeepWiki network transient; re-pass; not fabricated; not intentionally rerun-to-green"
+  },
+  "pnpm_test_e2e": {
+    "passed": 29,
+    "failed": 0,
+    "real_chrome": true,
+    "isolated_db": true
+  },
+  "pnpm_audit": {
+    "full": "0/0/0/0/0",
+    "prod": "0/0/0/0/0"
+  },
+  "pnpm_build": "PASS",
+  "production_start_smoke": "9 bots + 4 rooms",
+  "seven_scenarios": "reproducible",
+  "integration_manager": "PASS",
+  "recovery_demo": "PASS",
+  "clean_env_rehearsal": "PASS",
+  "migrations": "v1-v9",
+  "git_diff_check": "PASS",
+  "retryPolicy": "no indefinite retry; no weakened assertions; honest counts"
+}

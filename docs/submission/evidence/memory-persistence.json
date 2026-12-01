@@ -1,0 +1,12 @@
+{
+  "artifact": "memory-persistence",
+  "generatedAt": "see `pnpm test` (tests/03-collaboration-memory-skills.test.ts; demo-6-memory)",
+  "store": "Markdown memory (memory-files.ts) + SQLite memory_records provenance (migration v4)",
+  "provenance": ["authorType","authorId","reason","sourceTaskId","sourceConversationId","supersedes","edited","status","createdAt/updatedAt","scope","scopeId"],
+  "scopes": ["agent","project","room","shared"],
+  "isolation": "per-agent scope_id; room/project scoping; no cross-agent read; verified",
+  "restartPersistence": "SQLite + Markdown on disk; survives restart; demo-6-memory; verified",
+  "editing": "add user preference; inspect provenance; edit (find exactly once); correction respected after restart; supersede + active edited; memory_edit/memory_add tools gateway-wrapped",
+  "tests": ["tests/03-collaboration-memory-skills.test.ts","tests/14-tool-gateway.test.ts"],
+  "sanitized": true
+}

@@ -5,6 +5,7 @@
 import { Agent } from "@mastra/core/agent";
 import { AgentController, type AgentControllerEvent, type Session } from "@mastra/core/agent-controller";
 import type { MastraBrowser } from "@mastra/core/browser";
+import { OpenCrewAgentBrowser } from "./open-crew-agent-browser";
 import { LibSQLStore } from "@mastra/libsql";
 import { Memory } from "@mastra/memory";
 import { randomUUID } from "node:crypto";
@@ -63,9 +64,8 @@ async function signatureOf(bot: Bot): Promise<string> {
 
 async function createBrowser(bot: Bot): Promise<MastraBrowser | undefined> {
   if (!bot.tools.browser) return undefined;
-  const { AgentBrowser } = await import("@mastra/agent-browser");
   const model = isMock() ? undefined : await findModel(bot.model);
-  return new AgentBrowser({
+  return new OpenCrewAgentBrowser(bot, {
     cdpUrl: () => createSession(bot.id),
     scope: "shared",
     onLaunch: () => announceLiveView(bot.id),

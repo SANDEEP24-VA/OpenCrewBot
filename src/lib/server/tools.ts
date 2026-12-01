@@ -17,6 +17,7 @@ import { analyzeSalesFunnel } from "./spreadsheet";
 import { getSkill, listSkills } from "./skills";
 import { delegateToAgent } from "./collaboration";
 import { safeSpreadsheetPath } from "./security";
+import { wrapNativeTool } from "./tool-gateway";
 import { DATA_DIR } from "./config";
 
 export const CODE_MODE_TOOL = "execute_typescript";
@@ -162,6 +163,11 @@ export interface BotToolset {
   capabilities: string[];
 }
 
+function extractHost(v: unknown): string | undefined {
+  if (typeof v !== "string" || !v) return undefined;
+  try { return new URL(v).host; } catch { return undefined; }
+}
+
 export function buildTools(bot: Bot): BotToolset {
   const tools: ToolsInput = {};
   const instructions: string[] = [];
@@ -181,10 +187,27 @@ export function buildTools(bot: Bot): BotToolset {
   if (bot.tools.memory) {
     Object.assign(tools, memoryTools(bot));
   }
+  // ── Centralized tool authorization gateway wraps every native tool. ──
+  // github_create_issue self-enforces via the gateway; do not double-wrap.
+  for (const [name, t] of Object.entries(tools)) {
+    if (name === "github_create_issue") continue;
+    tools[name] = wrapNativeTool(t, {
+      toolName: name,
+      category: () => toolCategory(name) ?? "other",
+      integration: "native",
+      isExternalWrite: false,
+      targetHost: (input) => extractHost((input as Record<string, unknown>)?.url ?? (input as Record<string, unknown>)?.repo),
+      resource: (input) => { const i = input as Record<string, unknown>; return (i?.repo ?? i?.filePath ?? i?.path ?? i?.url) as string | undefined; },
+      getBot: () => bot,
+    });
+  }
+
   if (bot.tools.codeMode) {
+    // reachable tools are the GATEWAY-WRAPPED versions: code execution cannot bypass authorization.
     const reachable = { ...tools };
     const codeMode = createCodeMode({ tools: reachable, timeout: 60_000 }, new QuickJsCodeModeTransport({ memoryLimitMb: 128 }));
-    tools[CODE_MODE_TOOL] = codeMode.tool;
+    // Code execution passes through the centralized gateway (category=execute; sandboxed QuickJS; inner tools gated).
+    tools[CODE_MODE_TOOL] = wrapNativeTool(codeMode.tool, { toolName: CODE_MODE_TOOL, category: "execute", integration: "native", isExternalWrite: false, getBot: () => bot });
     instructions.push(codeMode.instructions);
     capabilities.push(
       `Run TypeScript with ${CODE_MODE_TOOL} when a question needs several tool calls, filtering, or exact arithmetic; call the other tools from inside it with Promise.all.`,

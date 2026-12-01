@@ -1,0 +1,27 @@
+{
+  "artifact": "execution-reliability",
+  "generatedAt": "see `pnpm test` (tests/12-execution-reliability.test.ts + tests/14-tool-gateway.test.ts)",
+  "baseGuarantee": "at-least-once task execution; NOT universal exactly-once (honestly disclosed)",
+  "effectivelyOnce": {
+    "module": "src/lib/server/effectively-once.ts",
+    "store": "SQLite operation_idempotency (migration v6 + v7 columns) + outbox table",
+    "operationLifecycle": ["CREATED","CLAIMED","EXECUTING","SUCCEEDED","FAILED","OUTCOME_UNKNOWN","RECONCILIATION_REQUIRED"],
+    "stableOperationKeys": "stable execution identity + canonical action fingerprint; retries reuse same idempotency key",
+    "atomicClaims": "INSERT ... ON CONFLICT DO NOTHING + UPDATE ... WHERE (lease free) AND status not terminal; concurrency-safe",
+    "durableResultPersistence": "result_json/response_json stored; replayed without re-execution; only after success persisted",
+    "providerIdempotency": {
+      "github.create_issue": "GitHub has NO provider-side idempotency key for issue creation; stable op key; no blind retry; ambiguous timeout -> OUTCOME_UNKNOWN; best-effort reconciliation; human reconciliation otherwise. NOT claiming provider guarantee.",
+      "mcp": "provider-dependent; not invented; stable key propagated where supported",
+      "composio": "provider-dependent; not invented",
+      "other": "provider-dependent; documented"
+    },
+    "ambiguousTimeout": "no response => OUTCOME_UNKNOWN; NOT auto retried; reconciliation via provider ids/lookup; human intervention when unestablished; recorded in execution history; never mark success on request-started"
+  },
+  "transactionalOutbox": "outbox table; enqueue in same DB write as transition; listPendingOutbox + markOutboxSent; recovery worker",
+  "recoveryWorker": "recoverStuckOperations on boot + findStuckOperations (expired leases CLAIMED/EXECUTING) + listUnknownOutcomes; reconciliation; no silent retry",
+  "cancellation": ["AbortSignal propagation","cancelWorkflowRun aborts in-flight + cancels pending + rejects pending approvals","cancellation-before-execution blocked in gateway","no new side effects after cancel/timeout","accurate distinction cancelled-before-side-effect / side-effect-completed / outcome-unknown / compensated / reconciliation-required"],
+  "compensation": "only where provider supports reliable reversal; irreversible external actions disclosed non-reversible; no fabricated compensation",
+  "taskEngine": "lease claiming; expired-lease reaper; restart recovery; no duplicate completed tasks; bounded parallelism; retries w/ backoff; failure propagation; attempt-id supersede; drain inner promises on timeout",
+  "tests": ["tests/12-execution-reliability.test.ts","tests/14-tool-gateway.test.ts"],
+  "sanitized": true
+}

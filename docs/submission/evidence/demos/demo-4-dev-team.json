@@ -1,0 +1,50 @@
+{
+  "artifact": "meetuniversity-demo",
+  "sanitized": true,
+  "generatedAt": "2026-12-01T12:18:18.133Z",
+  "id": "demo-4-dev-team",
+  "title": "Demonstration 4 — Development Team (GitHub + Approval Gate)",
+  "status": "passed",
+  "summary": "Inspected Studio1-OSS/OpenCrewBot live via GitHub REST API; run paused at WAITING_FOR_APPROVAL (0 pending approval gate) before any write action.",
+  "executionRunId": "run-3802c304-1",
+  "assignedAgents": [
+    null,
+    null
+  ],
+  "taskDependencyGraph": [
+    {
+      "key": "repo_inspection",
+      "status": "SUCCEEDED",
+      "outputPreview": "## GitHub Repository Inspection & Code Review — Forge (Software Engineer & Code Reviewer)\n\n**Skills Loaded:** Code Review\n\n### Live GitHub Inspection: Studio1-OSS/OpenCrewBot\n- **URL:** https://github.com/Studio1-OSS/OpenCrewBot | **Inspected:** 2026-12-01T12:18:12.271Z\n- **Language:** TypeScript | **Stars:** 21 | **Forks:** 29 | **Open Issues:** 1\n- **Default Branch:** main\n- **Files Sampled (82)"
+    },
+    {
+      "key": "consolidate_deliverable",
+      "status": "SUCCEEDED",
+      "outputPreview": "## Executive Consolidation & Quality Verification — Atlas (Chief of Staff)\n\n**Skills Loaded:** Presentation Creation, Code Review\n\n### Independent Peer Verification (Scout)\n**Scout (Market Research Analyst) â€” verification response**\n- **Objective addressed:** Independently verify completeness and flag unsupported claims for: Inspect GitHub repository Studio1-OSS/OpenCrewBot, analyze project file"
+    }
+  ],
+  "actualTaskOutputs": null,
+  "sources": null,
+  "computations": null,
+  "approvalHistory": [],
+  "executionMode": "mock-or-live-labelled",
+  "finalDeliverable": "Inspected Studio1-OSS/OpenCrewBot live via GitHub REST API; run paused at WAITING_FOR_APPROVAL (0 pending approval gate) before any write action.",
+  "verificationTimestamp": "2026-12-01T12:18:17.621Z",
+  "executedAt": "2026-12-01T12:18:17.405Z",
+  "artifacts": {
+    "runStatus": "SUCCEEDED",
+    "approvals": [],
+    "tasks": [
+      {
+        "key": "repo_inspection",
+        "status": "SUCCEEDED",
+        "outputPreview": "## GitHub Repository Inspection & Code Review — Forge (Software Engineer & Code Reviewer)\n\n**Skills Loaded:** Code Review\n\n### Live GitHub Inspection: Studio1-OSS/OpenCrewBot\n- **URL:** https://github.com/Studio1-OSS/OpenCrewBot | **Inspected:** 2026-12-01T12:18:12.271Z\n- **Language:** TypeScript | **Stars:** 21 | **Forks:** 29 | **Open Issues:** 1\n- **Default Branch:** main\n- **Files Sampled (82)"
+      },
+      {
+        "key": "consolidate_deliverable",
+        "status": "SUCCEEDED",
+        "outputPreview": "## Executive Consolidation & Quality Verification — Atlas (Chief of Staff)\n\n**Skills Loaded:** Presentation Creation, Code Review\n\n### Independent Peer Verification (Scout)\n**Scout (Market Research Analyst) â€” verification response**\n- **Objective addressed:** Independently verify completeness and flag unsupported claims for: Inspect GitHub repository Studio1-OSS/OpenCrewBot, analyze project file"
+      }
+    ]
+  }
+}
