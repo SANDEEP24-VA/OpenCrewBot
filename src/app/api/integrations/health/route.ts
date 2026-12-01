@@ -9,8 +9,8 @@ import { listServers, testServer } from "@/lib/server/mcp-servers";
 export async function GET(request: Request) {
   try {
     await connection();
-  } catch {
-    // Direct unit-test invocation outside Next.js ALS
+  } catch (err) {
+    if (!(err instanceof Error && err.message.includes("outside a request scope"))) throw err;
   }
   return handle(async () => {
     const probe = new URL(request.url).searchParams.get("probe") === "1";

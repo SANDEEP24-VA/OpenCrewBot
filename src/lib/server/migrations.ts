@@ -219,6 +219,27 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX IF NOT EXISTS model_usage_by_time ON model_usage_logs (created_at)",
     ],
   },
+  {
+    version: 5,
+    name: "approval_action_fingerprint",
+    statements: [
+      "ALTER TABLE approvals ADD COLUMN action_fingerprint TEXT",
+    ],
+  },
+  {
+    version: 6,
+    name: "operation_idempotency",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS operation_idempotency (
+        key TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'in_progress',
+        result_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

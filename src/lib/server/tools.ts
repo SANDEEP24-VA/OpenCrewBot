@@ -16,12 +16,13 @@ import { inspectGithubRepo, readGithubFile, createGithubIssueGated } from "./int
 import { analyzeSalesFunnel } from "./spreadsheet";
 import { getSkill, listSkills } from "./skills";
 import { delegateToAgent } from "./collaboration";
-import { safeWorkspacePath } from "./security";
+import { safeSpreadsheetPath } from "./security";
 import { DATA_DIR } from "./config";
 
 export const CODE_MODE_TOOL = "execute_typescript";
 
-function memoryTools(botId: string): ToolsInput {
+function memoryTools(bot: Bot): ToolsInput {
+  const botId = bot.id;
   return {
     memory_add: createTool({
       id: "memory_add",
@@ -117,7 +118,7 @@ function workforceTools(bot: Bot): ToolsInput {
       description: "Parse a CSV or XLSX spreadsheet inside the data directory and compute funnel, conversion, segment, and revenue metrics.",
       inputSchema: z.object({ filePath: z.string().min(1) }),
       execute: async ({ filePath }) => {
-        const safePath = safeWorkspacePath(DATA_DIR, filePath.replace(/^data[\\/]/i, ""));
+        const safePath = safeSpreadsheetPath(DATA_DIR, filePath.replace(/^data[\\/]/i, ""));
         return analyzeSalesFunnel(safePath);
       },
     }),
@@ -178,7 +179,7 @@ export function buildTools(bot: Bot): BotToolset {
     capabilities.push("Use web_intel_fetch for direct URL reading (Tavily search key is not set).");
   }
   if (bot.tools.memory) {
-    Object.assign(tools, memoryTools(bot.id));
+    Object.assign(tools, memoryTools(bot));
   }
   if (bot.tools.codeMode) {
     const reachable = { ...tools };
@@ -213,11 +214,12 @@ export function toolCategory(toolName: string): ToolCategory | null {
       "spreadsheet_analyze",
       "load_skill",
       "ask_user",
-      CODE_MODE_TOOL,
     ].includes(toolName)
   ) {
     return "read";
   }
+  // QuickJS code execution is NOT read-only; treat as execute (still server-side gated).
+  if (toolName === CODE_MODE_TOOL) return "execute";
   if (toolName === "github_create_issue") return "execute";
   if (toolName === "delegate_to_agent") return "other";
   if (toolName.startsWith("COMPOSIO_")) {

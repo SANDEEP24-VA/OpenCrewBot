@@ -366,6 +366,8 @@ export interface ApprovalRequest {
   category: string;
   actionPreview: string;
   argumentsJson: string;
+  /** SHA-256 over the canonical action; execution must match. */
+  actionFingerprint?: string;
   riskLevel: RiskLevel;
   status: ApprovalStatus;
   actor?: string;

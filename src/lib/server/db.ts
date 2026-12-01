@@ -432,6 +432,7 @@ function rowToApproval(r: Record<string, unknown>): ApprovalRequest {
     category: String(r.category),
     actionPreview: String(r.action_preview),
     argumentsJson: String(r.arguments_json || "{}"),
+    actionFingerprint: r.action_fingerprint ? String(r.action_fingerprint) : undefined,
     riskLevel: String(r.risk_level) as ApprovalRequest["riskLevel"],
     status: String(r.status) as ApprovalStatus,
     actor: r.actor ? String(r.actor) : undefined,
@@ -447,9 +448,9 @@ export async function saveApproval(a: ApprovalRequest): Promise<void> {
   await (await db()).execute({
     sql: `INSERT INTO approvals (
             id, source_type, conversation_id, run_id, task_id, bot_id, tool_call_id,
-            tool_name, category, action_preview, arguments_json, risk_level, status,
+            tool_name, category, action_preview, arguments_json, action_fingerprint, risk_level, status,
             actor, reason, expires_at, created_at, decided_at, executed_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             status = excluded.status,
             actor = excluded.actor,
@@ -468,6 +469,7 @@ export async function saveApproval(a: ApprovalRequest): Promise<void> {
       a.category,
       a.actionPreview,
       a.argumentsJson,
+      a.actionFingerprint ?? null,
       a.riskLevel,
       a.status,
       a.actor ?? null,

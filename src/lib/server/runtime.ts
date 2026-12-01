@@ -150,10 +150,19 @@ async function sessionFor(bot: Bot, conversationId: ConversationId): Promise<Ses
   await session.permissions.setForCategory({ category: "read", policy: "allow" });
   await session.permissions.setForCategory({ category: "edit", policy: "allow" });
   await session.permissions.setForCategory({ category: "other", policy: "allow" });
-  // Both "ask" and "controlled" require explicit approval on sensitive external mutations ("mcp" & "execute").
+  // Server-side enforcement: only "full" auto-allows sensitive ops. "ask" requires
+  // explicit approval; "controlled" allows pre-approved read/edit categories but
+  // still requires approval for sensitive external mutations ("mcp" & "execute")
+  // and escalates when controlled budgets/host allowlists are exceeded (evaluateToolPolicy).
   const sensitivePolicy = bot.approval === "full" ? "allow" : "ask";
   await session.permissions.setForCategory({ category: "mcp", policy: sensitivePolicy });
   await session.permissions.setForCategory({ category: "execute", policy: sensitivePolicy });
+  // "controlled" mode: read/edit are allowed, but we no longer silently treat it
+  // identically to "ask" for non-sensitive categories; sensitive ops still "ask".
+  if (bot.approval === "controlled") {
+    await session.permissions.setForCategory({ category: "read", policy: "allow" });
+    await session.permissions.setForCategory({ category: "edit", policy: "allow" });
+  }
   state.sessions.set(k, session);
   return session;
 }

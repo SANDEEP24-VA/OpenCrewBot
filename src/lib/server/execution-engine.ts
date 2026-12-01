@@ -2,7 +2,8 @@
 // Delivery guarantee: At-least-once task execution backed by SQLite transactions,
 // lease-based task claiming, idempotency keys, bounded parallelism, retries with
 // exponential backoff, failure propagation, and restart recovery.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { isAbsolute, relative, resolve } from "node:path";
 import type {
   Bot,
   ConversationId,
@@ -36,8 +37,10 @@ import { InputError } from "./errors";
 import { inspectGithubRepo, readGithubFile } from "./integrations/github";
 import { fetchWebIntel } from "./integrations/web-intel";
 import { addMemoryWithProvenance, getScopedMemorySummary } from "./memory-files";
+import { DATA_DIR } from "./config";
 import { planInstruction } from "./planner";
 import { generateTextWithFallback } from "./providers";
+import { safeSpreadsheetPath } from "./security";
 import { discoverSkillsForTask, formatSkillsForPrompt } from "./skills";
 import { analyzeSalesFunnel } from "./spreadsheet";
 
@@ -55,12 +58,14 @@ const g = globalThis as unknown as {
   __opencrewbotEngine?: {
     activeLoops: Map<string, Promise<WorkflowRunDetails>>;
     executors: Map<string, CustomTaskExecutor>;
+    aborters: Map<string, Set<AbortController>>;
   };
 };
 
 const engineState = (g.__opencrewbotEngine ??= {
   activeLoops: new Map(),
   executors: new Map(),
+  aborters: new Map(),
 });
 
 async function logEvent(runId: string, eventType: string, actor: string, payload: Record<string, unknown> = {}, taskId?: string) {
@@ -73,6 +78,25 @@ async function logEvent(runId: string, eventType: string, actor: string, payload
     payload,
     createdAt: new Date().toISOString(),
   });
+}
+
+/** Atomic insert-if-absent for a new workflow run (idempotency). */
+async function insertRunIfAbsent(run: WorkflowRun): Promise<boolean> {
+  const client = await db();
+  const res = await client.execute({
+    sql: `INSERT INTO workflow_runs (
+            id, title, objective, conversation_id, project_id, status, plan_json,
+            final_output, error, origin, schedule_id, idempotency_key,
+            created_at, started_at, completed_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT DO NOTHING`,
+    args: [
+      run.id, run.title, run.objective, run.conversationId ?? null, run.projectId ?? null, run.status,
+      JSON.stringify(run.plan), run.finalOutput ?? null, run.error ?? null, run.origin, run.scheduleId ?? null,
+      run.idempotencyKey ?? null, run.createdAt, run.startedAt ?? null, run.completedAt ?? null, run.updatedAt,
+    ],
+  });
+  return res.rowsAffected === 1;
 }
 
 export async function createWorkflowRun(input: {
@@ -96,7 +120,10 @@ export async function createWorkflowRun(input: {
   const { plan } = input.plan ? { plan: input.plan } : await planInstruction(input.instruction, { bots });
 
   const nowIso = new Date().toISOString();
-  const runId = `run-${randomUUID().slice(0, 10)}`;
+  // Stable id for idempotent keys so concurrent creates converge on one row.
+  const runId = input.idempotencyKey
+    ? `run-${createHash("sha256").update(`workflow-idempotency:${input.idempotencyKey}`).digest("hex").slice(0, 16)}`
+    : `run-${randomUUID().slice(0, 10)}`;
   const run: WorkflowRun = {
     id: runId,
     title: input.title?.trim() || plan.objective.slice(0, 80),
@@ -112,7 +139,13 @@ export async function createWorkflowRun(input: {
     startedAt: nowIso,
     updatedAt: nowIso,
   };
-  await saveWorkflowRun(run);
+  // Atomic idempotency: insert-if-absent. Concurrent callers with the same key
+  // (or stable id) can't create duplicate runs; loser returns the existing run.
+  const runInserted = await insertRunIfAbsent(run);
+  if (!runInserted) {
+    const existing = await getWorkflowRun(runId);
+    return getWorkflowRunDetails(existing!.id);
+  }
   await logEvent(runId, "run.created", "chief_of_staff", {
     plannerSource: plan.plannerSource,
     taskCount: plan.tasks.length,
@@ -392,7 +425,7 @@ async function defaultTaskExecutor(
     const targetUrls = urls.length > 0 ? urls.slice(0, 3) : /meetuniversity/i.test(combinedText) ? ["https://www.meetuniversity.com/"] : [];
     for (const u of targetUrls) {
       try {
-        const intel = await fetchWebIntel(u, 10_000);
+        const intel = await fetchWebIntel(u, 10_000, signal);
         evidenceSections.push(
           [
             `### Live Web Capture: ${intel.finalUrl}`,
@@ -416,10 +449,10 @@ async function defaultTaskExecutor(
   if (task.taskType === "code_review" || ghMatch) {
     const repoRef = ghMatch?.[1] ?? "Studio1-OSS/OpenCrewBot";
     try {
-      const repo = await inspectGithubRepo(repoRef);
+      const repo = await inspectGithubRepo(repoRef, signal);
       let pkgSummary = "";
       if (repo.treePaths.includes("package.json")) {
-        const pkg = await readGithubFile(repoRef, "package.json").catch(() => null);
+        const pkg = await readGithubFile(repoRef, "package.json", undefined, signal).catch(() => null);
         if (pkg) pkgSummary = `\n- **package.json inspected** (${pkg.sha.slice(0, 7)})`;
       }
       evidenceSections.push(
@@ -450,7 +483,14 @@ async function defaultTaskExecutor(
   if (task.taskType === "data_analysis" || fileMatch) {
     if (fileMatch) {
       try {
-        const analysis = analyzeSalesFunnel(fileMatch[1]);
+        // Workspace-confined spreadsheet read: reject traversal, absolute escape,
+        // Windows drive/UNC, and symlink escape; require an existing regular file.
+        const stripped = fileMatch[1].replace(/^data[\\/]/i, "");
+        const abs = isAbsolute(stripped) ? stripped : resolve(DATA_DIR, stripped);
+        const rel = relative(DATA_DIR, abs);
+        const candidate = rel === "" || rel.startsWith("..") || isAbsolute(rel) ? stripped : rel;
+        const safePath = safeSpreadsheetPath(DATA_DIR, candidate);
+        const analysis = analyzeSalesFunnel(safePath);
         evidenceSections.push(analysis.markdownReport);
       } catch (err) {
         evidenceSections.push(`### Spreadsheet Analysis Attempt (${fileMatch[1]})\n- Error: ${err instanceof Error ? err.message : String(err)}`);
@@ -463,21 +503,27 @@ async function defaultTaskExecutor(
     const bots = await listBots();
     const reviewer = bots.find((b) => b.id !== bot.id && /ops|analyst|engineer|research/i.test(`${b.title} ${b.description}`));
     if (reviewer) {
-      const del = await delegateToAgent({
-        runId: run.id,
-        conversationId: run.conversationId,
-        projectId: run.projectId,
-        sourceBotId: bot.id,
-        targetBotId: reviewer.id,
-        taskId: task.id,
-        kind: "verification",
-        objective: `Independently verify completeness and flag unsupported claims for: ${run.objective}`,
-        context: Object.entries(upstreamOutputs)
-          .map(([k, v]) => `[${k}]:\n${v.slice(0, 700)}`)
-          .join("\n\n"),
-        expectedOutput: "Verification status, gaps noticed, and sign-off note.",
-        depth: 1,
-      });
+      signal.throwIfAborted();
+      const delKey = `delegation:${run.id}:${task.id}:${reviewer.id}:verification`;
+      const del = await runOperationOnce(delKey, "delegation", () =>
+        delegateToAgent({
+          runId: run.id,
+          conversationId: run.conversationId,
+          projectId: run.projectId,
+          sourceBotId: bot.id,
+          targetBotId: reviewer.id,
+          taskId: task.id,
+          kind: "verification",
+          objective: `Independently verify completeness and flag unsupported claims for: ${run.objective}`,
+          context: Object.entries(upstreamOutputs)
+            .map(([k, v]) => `[${k}]:\n${v.slice(0, 700)}`)
+            .join("\n\n"),
+          expectedOutput: "Verification status, gaps noticed, and sign-off note.",
+          depth: 1,
+          signal,
+          idempotencyKey: delKey,
+        }),
+      );
       if (del.response) {
         evidenceSections.push(`### Independent Peer Verification (${reviewer.name})\n${del.response}`);
       }
@@ -510,6 +556,7 @@ async function defaultTaskExecutor(
     taskId: task.id,
     conversationId: run.conversationId,
     timeoutMs: Math.min(task.timeoutMs, 45_000),
+    signal,
   });
 
   if (llm) {
@@ -527,17 +574,21 @@ async function defaultTaskExecutor(
   ].filter(Boolean);
 
   if (bot.tools.memory && task.taskType === "consolidation") {
-    await addMemoryWithProvenance({
-      scope: run.projectId ? "project" : "agent",
-      scopeId: run.projectId ?? bot.id,
-      section: "Decisions & Outcomes",
-      note: `Completed workflow "${run.title}" (${run.id}) with ${Object.keys(upstreamOutputs).length} upstream deliverables.`,
-      authorType: "bot",
-      authorId: bot.id,
-      reason: "Workflow completion summary",
-      sourceTaskId: task.id,
-      sourceConversationId: run.conversationId,
-    });
+    signal.throwIfAborted(); // no new memory side effect after cancel/timeout
+    const memKey = `memory:${run.id}:${task.id}:${bot.id}:consolidation`;
+    await runOperationOnce(memKey, "memory", () =>
+      addMemoryWithProvenance({
+        scope: run.projectId ? "project" : "agent",
+        scopeId: run.projectId ?? bot.id,
+        section: "Decisions & Outcomes",
+        note: `Completed workflow "${run.title}" (${run.id}) with ${Object.keys(upstreamOutputs).length} upstream deliverables.`,
+        authorType: "bot",
+        authorId: bot.id,
+        reason: "Workflow completion summary",
+        sourceTaskId: task.id,
+        sourceConversationId: run.conversationId,
+      }),
+    );
   }
 
   return parts.join("\n\n");
@@ -611,21 +662,26 @@ export async function executeWorkflowRun(
             }
 
             const ac = new AbortController();
+            (engineState.aborters.get(runId) ?? engineState.aborters.set(runId, new Set()).get(runId)!).add(ac);
             const leaseTimer = setInterval(() => {
               if (task.attemptId) void renewTaskLease(task.id, task.attemptId, Math.max(task.timeoutMs, 30_000));
             }, Math.max(5_000, Math.floor(task.timeoutMs / 3)));
 
             const timeoutTimer = setTimeout(() => ac.abort(), task.timeoutMs);
 
+            let execPromise: Promise<string> | undefined;
             try {
               const customExec = engineState.executors.get(runId) ?? opts?.executor;
               const runLatest = (await getWorkflowRun(runId))!;
-              const execPromise = customExec
+              const started = customExec
                 ? customExec(task, bot, upstream, ac.signal)
                 : defaultTaskExecutor(runLatest, task, bot, upstream, ac.signal);
+              execPromise = started;
+              // attach a no-op catch so a later rejection can't be unhandled
+              started.catch(() => {});
 
               const output = await Promise.race([
-                execPromise,
+                started,
                 new Promise<never>((_, reject) =>
                   ac.signal.addEventListener("abort", () => reject(new Error(`Task "${task.taskKey}" timed out after ${task.timeoutMs}ms`)), {
                     once: true,
@@ -633,9 +689,16 @@ export async function executeWorkflowRun(
                 ),
               ]);
 
-              // Re-check task wasn't cancelled mid-flight
+              // On timeout/cancel, abort + WAIT for the inner promise to settle so
+              // no background work or side effects continue after we move on.
+              if (ac.signal.aborted) ac.abort();
+              await started.catch(() => {});
+              if (ac.signal.aborted) throw new Error(`Task "${task.taskKey}" aborted after timeout; not persisting output.`);
+
+              // Re-check task wasn't cancelled mid-flight + attempt not superseded
               const current = await getWorkflowTask(task.id);
               if (!current || current.status === "CANCELLED") return;
+              if (task.attemptId && current.attemptId && current.attemptId !== task.attemptId) return;
 
               const doneAt = new Date().toISOString();
               current.status = "SUCCEEDED";
@@ -680,6 +743,9 @@ export async function executeWorkflowRun(
             } finally {
               clearTimeout(timeoutTimer);
               clearInterval(leaseTimer);
+              engineState.aborters.get(runId)?.delete(ac);
+              // drain inner promise; never leave background work running
+              if (execPromise) await execPromise.catch(() => {});
             }
           }),
         );
@@ -743,9 +809,42 @@ export async function executeWorkflowRun(
   return loop;
 }
 
+/**
+ * Operation-level idempotency: run `fn` at most once per `key`. Concurrent or
+ * retried callers receive the stored result; `fn` failure releases the claim.
+ */
+export async function runOperationOnce<T>(key: string, kind: string, fn: () => Promise<T>): Promise<T> {
+  const client = await db();
+  const now = new Date().toISOString();
+  const claim = await client.execute({
+    sql: `INSERT INTO operation_idempotency (key, kind, status, created_at, updated_at) VALUES (?, ?, 'in_progress', ?, ?)
+          ON CONFLICT(key) DO NOTHING`,
+    args: [key, kind, now, now],
+  });
+  if (claim.rowsAffected !== 1) {
+    for (let i = 0; i < 50; i++) {
+      const row = (await client.execute({ sql: "SELECT status, result_json FROM operation_idempotency WHERE key = ?", args: [key] })).rows[0];
+      if (row?.status === "done") return JSON.parse(String(row.result_json ?? "null")) as T;
+      if (!row) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw new InputError(`Operation "${key}" already in progress.`);
+  }
+  try {
+    const result = await fn();
+    await client.execute({ sql: "UPDATE operation_idempotency SET status = 'done', result_json = ?, updated_at = ? WHERE key = ?", args: [JSON.stringify(result ?? null), new Date().toISOString(), key] });
+    return result;
+  } catch (err) {
+    await client.execute({ sql: "DELETE FROM operation_idempotency WHERE key = ?", args: [key] }).catch(() => {});
+    throw err;
+  }
+}
+
 export async function cancelWorkflowRun(runId: string, actor = "owner", reason = "Cancelled by user"): Promise<WorkflowRunDetails> {
   const run = await getWorkflowRun(runId);
   if (!run) throw new InputError(`Workflow run "${runId}" not found.`);
+  // abort in-flight work so no new side effects occur after cancellation
+  engineState.aborters.get(runId)?.forEach((ac: AbortController) => ac.abort());
   const nowIso = new Date().toISOString();
 
   run.status = "CANCELLED";

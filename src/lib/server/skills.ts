@@ -139,7 +139,7 @@ export const SKILL_REGISTRY: SkillManifest[] = [
       issues: "Array<{ severity: string; file: string; description: string; recommendation: string }>",
       prioritizedPlan: "string[]",
     },
-    tools: ["github_inspect", "github_file", "github_issues"],
+    tools: ["github_inspect", "github_file", "github_create_issue"],
     instructions: [
       "1. Fetch actual repository metadata, directory tree, and key source files before commenting.",
       "2. Cite exact file paths and observed behavior; never invent file names.",

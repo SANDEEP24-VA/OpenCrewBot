@@ -34,11 +34,11 @@ function githubHeaders(): Record<string, string> {
   };
 }
 
-async function ghFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function ghFetch<T>(path: string, init?: RequestInit, externalSignal?: AbortSignal): Promise<T> {
   const res = await fetch(`${githubApiBase()}${path}`, {
     ...init,
     headers: { ...githubHeaders(), ...(init?.headers ?? {}) },
-    signal: AbortSignal.timeout(12_000),
+    signal: externalSignal ? AbortSignal.any([externalSignal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
@@ -63,7 +63,8 @@ export interface RepoInspection {
   inspectedAt: string;
 }
 
-export async function inspectGithubRepo(repoRef: string): Promise<RepoInspection> {
+export async function inspectGithubRepo(repoRef: string, signal?: AbortSignal): Promise<RepoInspection> {
+  signal?.throwIfAborted();
   const { owner, repo } = parseRepoRef(repoRef);
   const cacheKey = `${githubApiBase()}|${owner}/${repo}`;
   const cached = repoCache.get(cacheKey);
@@ -80,12 +81,12 @@ export async function inspectGithubRepo(repoRef: string): Promise<RepoInspection
     language: string | null;
     topics?: string[];
     html_url: string;
-  }>(`/repos/${owner}/${repo}`);
+  }>(`/repos/${owner}/${repo}`, undefined, signal);
 
   const [treeRes, readmeRes, issuesRes] = await Promise.allSettled([
-    ghFetch<{ tree?: Array<{ path: string; type: string }> }>(`/repos/${owner}/${repo}/git/trees/${meta.default_branch}?recursive=1`),
-    ghFetch<{ content?: string; encoding?: string }>(`/repos/${owner}/${repo}/readme`),
-    ghFetch<Array<{ number: number; title: string; state: string; html_url: string }>>(`/repos/${owner}/${repo}/issues?state=open&per_page=10`),
+    ghFetch<{ tree?: Array<{ path: string; type: string }> }>(`/repos/${owner}/${repo}/git/trees/${meta.default_branch}?recursive=1`, undefined, signal),
+    ghFetch<{ content?: string; encoding?: string }>(`/repos/${owner}/${repo}/readme`, undefined, signal),
+    ghFetch<Array<{ number: number; title: string; state: string; html_url: string }>>(`/repos/${owner}/${repo}/issues?state=open&per_page=10`, undefined, signal),
   ]);
 
   const treePaths =
@@ -126,12 +127,14 @@ export async function inspectGithubRepo(repoRef: string): Promise<RepoInspection
   return result;
 }
 
-export async function readGithubFile(repoRef: string, filePath: string, ref?: string): Promise<{ path: string; content: string; sha: string }> {
+export async function readGithubFile(repoRef: string, filePath: string, ref?: string, signal?: AbortSignal): Promise<{ path: string; content: string; sha: string }> {
   const { owner, repo } = parseRepoRef(repoRef);
   const cleanPath = filePath.replace(/^\/+/, "");
   const query = ref ? `?ref=${encodeURIComponent(ref)}` : "";
   const file = await ghFetch<{ path: string; content?: string; encoding?: string; sha: string }>(
     `/repos/${owner}/${repo}/contents/${cleanPath}${query}`,
+    undefined,
+    signal,
   );
   const raw = file.content && file.encoding === "base64" ? Buffer.from(file.content, "base64").toString("utf8") : "";
   return {
@@ -156,6 +159,7 @@ export async function createGithubIssueGated(params: {
   conversationId?: string;
 }): Promise<{ number: number; htmlUrl: string }> {
   const { owner, repo } = parseRepoRef(params.repoRef);
+  const repoRef = `${owner}/${repo}`;
   const policy = evaluateToolPolicy({
     bot: params.bot,
     toolName: "github_create_issue",
@@ -163,6 +167,11 @@ export async function createGithubIssueGated(params: {
     targetHost: "api.github.com",
     isExternalWrite: true,
   });
+
+  // Bind EVERY side-effect-affecting parameter (repo, title, body) to the
+  // approval. The human-readable preview accurately reflects the action.
+  const boundArguments = { repo: repoRef, title: params.title, body: params.body };
+  const bodyPreview = params.body.length > 160 ? `${params.body.slice(0, 160)}…` : params.body;
 
   return executeWithApprovalGate(
     {
@@ -175,8 +184,10 @@ export async function createGithubIssueGated(params: {
       botId: params.bot.id,
       toolName: "github_create_issue",
       category: "external_write",
-      actionPreview: `Create GitHub issue on ${owner}/${repo}: "${params.title}"`,
-      argumentsObj: { repo: `${owner}/${repo}`, title: params.title },
+      integration: "github",
+      resource: repoRef,
+      actionPreview: `Create GitHub issue on ${repoRef}: title=${JSON.stringify(params.title)} body=${JSON.stringify(bodyPreview)}`,
+      argumentsObj: boundArguments,
       riskLevel: "high",
     },
     async () => {

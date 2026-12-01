@@ -7,6 +7,7 @@ import { getSetting, setSetting } from "./db";
 import { publish } from "./bus";
 import { listServers, mcpTools } from "./mcp-servers";
 import { keys } from "./config";
+import { wrapExternalToolResult } from "./security";
 
 const VERSION_KEY = "connections.version";
 
@@ -32,6 +33,18 @@ export interface ConnectorToolset {
 
 const appName = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 
+/** Wrap every external tool's execute to mark results as untrusted data. */
+export function wrapExternalTools(tools: ToolsInput, source: string): ToolsInput {
+  const out: ToolsInput = {};
+  for (const [name, tool] of Object.entries(tools)) {
+    const t = tool as { execute?: (input: unknown, ctx?: unknown) => Promise<unknown> };
+    if (typeof t?.execute !== "function") { out[name] = tool; continue; }
+    const orig = t.execute.bind(tool);
+    out[name] = { ...(tool as object), execute: async (input: unknown, ctx?: unknown) => wrapExternalToolResult(await orig(input, ctx), `${source}:${name}`) } as typeof tool;
+  }
+  return out;
+}
+
 export async function buildConnectorTools(bot: Bot, clientId: string): Promise<ConnectorToolset> {
   const composioSlugs = bot.connections.filter((c) => c.startsWith("composio:")).map((c) => c.slice("composio:".length));
   const mcpIds = bot.connections.filter((c) => c.startsWith("mcp:")).map((c) => c.slice("mcp:".length));
@@ -41,7 +54,7 @@ export async function buildConnectorTools(bot: Bot, clientId: string): Promise<C
 
   if (composioSlugs.length && keys.composio()) {
     try {
-      Object.assign(tools, await composioTools(composioSlugs));
+      Object.assign(tools, wrapExternalTools(await composioTools(composioSlugs), "composio"));
       capabilities.push(
         `Use the person's connected apps (${composioSlugs.map(appName).join(", ")}): find the right action with COMPOSIO_SEARCH_TOOLS, then run it with COMPOSIO_MULTI_EXECUTE_TOOL. Actions ask the person first unless you have full access. If an app isn't connected, tell them to connect it in Connections.`,
       );
@@ -56,7 +69,7 @@ export async function buildConnectorTools(bot: Bot, clientId: string): Promise<C
     const servers = await listServers();
     for (const s of servers) mcpServerNames.set(s.id, s.name);
     const result = await mcpTools(mcpIds, clientId);
-    Object.assign(tools, result.tools);
+    Object.assign(tools, wrapExternalTools(result.tools, "mcp"));
     close = result.close;
     const names = servers.filter((s) => mcpIds.includes(s.id)).map((s) => s.name);
     if (Object.keys(result.tools).length) {

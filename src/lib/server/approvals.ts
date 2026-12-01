@@ -2,9 +2,11 @@
 // Rejected, expired, or unapproved operations NEVER execute their side effect.
 import { randomUUID } from "node:crypto";
 import type { ApprovalAuditEntry, ApprovalRequest, ApprovalStatus, ConversationId, RiskLevel } from "@/lib/shared/types";
+import { canonicalJson, canonicalize, fingerprintFor } from "./action-binding";
 import { publish } from "./bus";
 import { addApprovalAudit, db, getApproval, getWorkflowTask, listApprovals, saveApproval, saveWorkflowTask, recordWorkflowEvent } from "./db";
 import { InputError } from "./errors";
+import { evaluateToolPolicy, type PolicyDecision } from "./security";
 
 const DEFAULT_EXPIRY_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -41,9 +43,22 @@ export async function createApprovalRequest(input: {
   argumentsObj?: unknown;
   riskLevel?: RiskLevel;
   ttlMs?: number;
+  /** Which integration this action targets (e.g. "github", "mcp", "composio"). */
+  integration?: string;
+  /** Concrete resource targeted (e.g. "owner/repo"). */
+  resource?: string;
 }): Promise<ApprovalRequest> {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + (input.ttlMs ?? DEFAULT_EXPIRY_MS)).toISOString();
+  // Canonical, secret-stripped arguments + immutable SHA-256 action fingerprint.
+  const { fingerprint } = fingerprintFor({
+    sourceType: input.sourceType,
+    integration: input.integration,
+    toolName: input.toolName,
+    category: input.category,
+    resource: input.resource,
+    argumentsObj: input.argumentsObj ?? {},
+  });
   const approval: ApprovalRequest = {
     id: `apr-${randomUUID().slice(0, 10)}`,
     sourceType: input.sourceType,
@@ -55,7 +70,8 @@ export async function createApprovalRequest(input: {
     toolName: input.toolName,
     category: input.category,
     actionPreview: input.actionPreview.slice(0, 500),
-    argumentsJson: JSON.stringify(input.argumentsObj ?? {}),
+    argumentsJson: canonicalJson(canonicalize(input.argumentsObj ?? {})),
+    actionFingerprint: fingerprint,
     riskLevel: input.riskLevel ?? "medium",
     status: "pending",
     expiresAt,
@@ -172,7 +188,11 @@ export async function decideApproval(
  * so a rejected, expired, cancelled, or already-consumed approval can NEVER run
  * (TOCTOU + idempotency protection).
  */
-export async function claimApprovedExecution(approvalId: string, actor = "system:executor"): Promise<ApprovalRequest> {
+export async function claimApprovedExecution(
+  approvalId: string,
+  actor = "system:executor",
+  expected?: { expectedFingerprint?: string; action?: unknown },
+): Promise<ApprovalRequest> {
   const existing = await getApproval(approvalId);
   if (!existing) throw new ApprovalDeniedError(approvalId, "cancelled", "Approval record does not exist");
 
@@ -206,11 +226,35 @@ export async function claimApprovedExecution(approvalId: string, actor = "system
     throw new ApprovalDeniedError(approvalId, "expired", "Approval expired before execution");
   }
 
+  // ── Approval-to-action binding: the action being executed MUST match what a
+  // human approved. Recomputed fingerprint must equal the stored immutable
+  // fingerprint. Missing stored fingerprint fails closed. ──
+  const requiredFingerprint = expected?.expectedFingerprint ?? null;
+  if (requiredFingerprint !== null) {
+    if (!fresh.actionFingerprint || fresh.actionFingerprint !== requiredFingerprint) {
+      await addApprovalAudit({
+        id: randomUUID(),
+        approvalId,
+        eventType: "execution_blocked_action_mismatch",
+        actor,
+        details: {
+          storedFingerprint: fresh.actionFingerprint ?? null,
+          expectedFingerprint: requiredFingerprint,
+          toolName: fresh.toolName,
+          reason: "Executed action does not match the approved action",
+        },
+        createdAt: nowIso,
+      });
+      throw new ApprovalDeniedError(approvalId, "cancelled", "Executed action does not match the approved action");
+    }
+  }
+
   const client = await db();
   const claim = await client.execute({
     sql: `UPDATE approvals SET executed_at = ?
-          WHERE id = ? AND status = 'approved' AND executed_at IS NULL AND expires_at > ?`,
-    args: [nowIso, approvalId, nowIso],
+          WHERE id = ? AND status = 'approved' AND executed_at IS NULL AND expires_at > ?
+            AND action_fingerprint = ?`,
+    args: [nowIso, approvalId, nowIso, requiredFingerprint ?? fresh.actionFingerprint ?? ""],
   });
 
   if (claim.rowsAffected !== 1) {
@@ -258,17 +302,93 @@ export async function executeWithApprovalGate<T>(
     actionPreview: string;
     argumentsObj?: unknown;
     riskLevel?: RiskLevel;
+    /** Which integration this action targets (e.g. "github", "mcp", "composio"). */
+    integration?: string;
+    /** Concrete resource targeted (e.g. "owner/repo"). */
+    resource?: string;
   },
   sideEffect: () => Promise<T>,
 ): Promise<T> {
   if (params.requiresApproval) {
+    // Recompute the canonical action + fingerprint from THIS call. Any difference
+    // from what a human approved fails closed in claimApprovedExecution().
+    const { fingerprint } = fingerprintFor({
+      sourceType: params.sourceType,
+      integration: params.integration,
+      toolName: params.toolName,
+      category: params.category,
+      resource: params.resource,
+      argumentsObj: params.argumentsObj ?? {},
+    });
     if (!params.approvalId) {
       const apr = await createApprovalRequest(params);
       throw new ApprovalRequiredError(apr);
     }
-    await claimApprovedExecution(params.approvalId, `bot:${params.botId}`);
+    await claimApprovedExecution(params.approvalId, `bot:${params.botId}`, { expectedFingerprint: fingerprint });
   }
   return sideEffect();
+}
+
+/**
+ * Server-side enforcement wrapper: evaluate `evaluateToolPolicy()` immediately
+ * before a tool side effect. Reads proceed; sensitive operations require a
+ * backend approval (`executeWithApprovalGate`); hard-denied actions fail closed.
+ * `actionsInRun` + `targetHost` integrate controlled-mode budget + allowlist.
+ */
+export async function enforceToolPolicy<T>(
+  params: {
+    bot: import("@/lib/shared/types").Bot;
+    toolName: string;
+    category: string;
+    targetHost?: string;
+    actionsInRun?: number;
+    isExternalWrite?: boolean;
+    approvalId?: string;
+    sourceType?: ApprovalRequest["sourceType"];
+    argumentsObj?: unknown;
+    actionPreview?: string;
+    integration?: string;
+    resource?: string;
+    conversationId?: ConversationId;
+    runId?: string;
+    taskId?: string;
+  },
+  sideEffect: () => Promise<T>,
+): Promise<{ result: T; decision: PolicyDecision }> {
+  const decision = evaluateToolPolicy({
+    bot: params.bot,
+    toolName: params.toolName,
+    category: params.category,
+    targetHost: params.targetHost,
+    actionsInRun: params.actionsInRun,
+    isExternalWrite: params.isExternalWrite,
+  });
+  if (!decision.allowed) throw new InputError(`Tool "${params.toolName}" blocked: ${decision.reason}`);
+
+  if (decision.requiresApproval) {
+    const result = await executeWithApprovalGate(
+      {
+        requiresApproval: true,
+        approvalId: params.approvalId,
+        sourceType: params.sourceType ?? "tool_call",
+        conversationId: params.conversationId,
+        runId: params.runId,
+        taskId: params.taskId,
+        botId: params.bot.id,
+        toolName: params.toolName,
+        category: params.category,
+        actionPreview: params.actionPreview ?? `${params.toolName} on ${params.targetHost ?? params.resource ?? "external"}`,
+        argumentsObj: params.argumentsObj ?? {},
+        integration: params.integration,
+        resource: params.resource,
+        riskLevel: decision.riskLevel,
+      },
+      sideEffect,
+    );
+    return { result, decision };
+  }
+  const result = await sideEffect();
+  return { result, decision };
 }
 
 export async function getApprovalAuditTrail(approvalId?: string): Promise<ApprovalAuditEntry[]> {

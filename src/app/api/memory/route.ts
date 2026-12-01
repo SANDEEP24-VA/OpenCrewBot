@@ -19,8 +19,8 @@ function parseScope(raw: string | null): MemoryScope {
 export async function GET(request: Request) {
   try {
     await connection();
-  } catch {
-    // Direct unit-test invocation outside Next.js ALS
+  } catch (err) {
+    if (!(err instanceof Error && err.message.includes("outside a request scope"))) throw err;
   }
   return handle(async () => {
     const url = new URL(request.url);

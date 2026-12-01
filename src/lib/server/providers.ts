@@ -127,7 +127,9 @@ async function callOpenAICompatibleChat(params: {
   system: string;
   prompt: string;
   timeoutMs?: number;
+  signal?: AbortSignal;
 }): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  params.signal?.throwIfAborted();
   const res = await fetch(`${params.url.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     headers: {
@@ -142,7 +144,7 @@ async function callOpenAICompatibleChat(params: {
       ],
       temperature: 0.2,
     }),
-    signal: AbortSignal.timeout(params.timeoutMs ?? 45_000),
+    signal: params.signal ? AbortSignal.any([params.signal, AbortSignal.timeout(params.timeoutMs ?? 45_000)]) : AbortSignal.timeout(params.timeoutMs ?? 45_000),
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
@@ -171,6 +173,8 @@ export async function generateTextWithFallback(params: {
   conversationId?: string;
   timeoutMs?: number;
   allowMockFallback?: boolean;
+  /** External cancellation (task timeout / cancelled run). */
+  signal?: AbortSignal;
 }): Promise<{
   text: string;
   provider: ModelProviderKind;
@@ -208,6 +212,7 @@ export async function generateTextWithFallback(params: {
           system: params.system,
           prompt: params.prompt,
           timeoutMs: params.timeoutMs,
+          signal: params.signal,
         });
       } else if (kind === "openai-compatible") {
         if (!keys.openaiCompatible()) continue;
@@ -218,6 +223,7 @@ export async function generateTextWithFallback(params: {
           system: params.system,
           prompt: params.prompt,
           timeoutMs: params.timeoutMs,
+          signal: params.signal,
         });
       } else {
         if (!keys.nebius()) continue;
@@ -228,6 +234,7 @@ export async function generateTextWithFallback(params: {
           system: params.system,
           prompt: params.prompt,
           timeoutMs: params.timeoutMs,
+          signal: params.signal,
         });
       }
 

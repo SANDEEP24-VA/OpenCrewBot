@@ -29,6 +29,10 @@ export interface DelegationInput {
   /** Ancestor bot IDs already in the active call chain (for cycle detection). */
   chain?: string[];
   executor?: (target: Bot, prompt: string, delegation: DelegationRecord) => Promise<string>;
+  /** External cancellation (task timeout / cancelled run). */
+  signal?: AbortSignal;
+  /** Operation-level idempotency key; retries reuse one delegation. */
+  idempotencyKey?: string;
 }
 
 export async function delegateToAgent(input: DelegationInput): Promise<DelegationRecord> {
@@ -133,10 +137,11 @@ export async function delegateToAgent(input: DelegationInput): Promise<Delegatio
         taskId: input.taskId,
         conversationId: input.conversationId,
         timeoutMs,
+        signal: input.signal,
       });
       if (llm) return llm.text;
       return [
-        `**${target.name} (${target.title}) — ${record.kind} response**`,
+        `**${target.name} (${target.title}) â€” ${record.kind} response**`,
         `- **Objective addressed:** ${record.objective}`,
         matchedSkills.length ? `- **Applied skills:** ${matchedSkills.map((s) => s.name).join(", ")}` : "",
         `- **Assessment:** Reviewed the supplied context (${record.context.slice(0, 260) || "no extra context"}).`,
@@ -156,6 +161,7 @@ export async function delegateToAgent(input: DelegationInput): Promise<Delegatio
       if (timer) clearTimeout(timer);
     });
 
+    input.signal?.throwIfAborted(); // no completion side effect after cancellation
     record.status = "COMPLETED";
     record.response = response;
     record.completedAt = new Date().toISOString();

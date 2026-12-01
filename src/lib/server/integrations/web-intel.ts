@@ -33,24 +33,40 @@ function stripTags(html: string): string {
     .trim();
 }
 
-export async function fetchWebIntel(rawUrl: string, timeoutMs = 12_000): Promise<WebPageIntel> {
+export async function fetchWebIntel(rawUrl: string, timeoutMs = 12_000, signal?: AbortSignal): Promise<WebPageIntel> {
+  signal?.throwIfAborted();
   const safeUrl = await assertSafeUrl(rawUrl);
   const fetchedAt = new Date().toISOString();
 
-  const res = await fetch(safeUrl.toString(), {
-    method: "GET",
-    headers: {
-      "User-Agent": "OpenCrewBot/2.0 (+https://github.com/Studio1-OSS/OpenCrewBot)",
-      Accept: "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.5",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-
-  // Verify redirect target didn't land on an internal/private address
-  if (res.url) {
-    await assertSafeUrl(res.url);
+  // SSRF-safe redirect handling: follow manually, validate EVERY hop's
+  // destination via assertSafeUrl BEFORE issuing the next request. No
+  // credentials are sent; only static non-secret headers. Capped hops.
+  const HOPS = 5;
+  const headers = {
+    "User-Agent": "OpenCrewBot/2.0 (+https://github.com/Studio1-OSS/OpenCrewBot)",
+    Accept: "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.5",
+  };
+  const combined = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  let current = safeUrl;
+  let res: Response;
+  for (let hop = 0; ; hop++) {
+    signal?.throwIfAborted();
+    await assertSafeUrl(current.toString()); // re-validate (DNS) each hop
+    res = await fetch(current.toString(), { method: "GET", headers, redirect: "manual", signal: combined });
+    const isRedirect = res.status >= 300 && res.status < 400;
+    const location = res.headers.get("location");
+    if (isRedirect && location) {
+      if (hop >= HOPS) throw new Error(`Too many redirects (>${HOPS}).`);
+      const next = new URL(location, current);
+      await assertSafeUrl(next.toString()); // validate destination BEFORE requesting it
+      current = next;
+      continue;
+    }
+    break;
   }
+
+  // Final destination also verified
+  if (res!.url) await assertSafeUrl(res!.url);
 
   const rawBody = await res.text();
   const titleMatch = rawBody.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
